@@ -1,0 +1,117 @@
+// App shell: three tabs (Glossary, Characters, Practice), full-screen
+// sessions (#/learn/…, #/practice/go) and the detail overlay (#/entry/…, #/char/…).
+//
+// Routes
+//   #/                     Glossary tab (search)
+//   #/characters           Characters tab
+//   #/practice             Practice tab
+//   #/entry/<id>           entry detail (stable link, for the glossary and other tabs)
+//   #/char/<汉字>          every entry containing a character
+//   #/learn/today          today's new characters
+//   #/learn/review         character reviews
+//   #/learn/char/<汉字>    learn / practise one character
+//   #/practice/go          practice session (uses the saved selection)
+import * as data from "./data.js";
+import * as cd from "./chardata.js";
+import * as glossary from "./glossary.js";
+import * as characters from "./characters.js";
+import * as practice from "./practice.js";
+import { navigate, goBack, setRouter } from "./nav.js";
+
+const $ = (sel) => document.querySelector(sel);
+const tabs = { glossary: $("#tab-glossary"), characters: $("#tab-characters"), practice: $("#tab-practice") };
+const tabLinks = [...document.querySelectorAll(".tabbar a")];
+const detail = $("#detail");
+const detailBody = $("#detail-body");
+const session = $("#session");
+
+let currentTab = "glossary";
+let sessionKey = null;
+const scrollByTab = {};
+
+function showTab(name) {
+  if (currentTab !== name) scrollByTab[currentTab] = window.scrollY;
+  for (const [k, el] of Object.entries(tabs)) el.hidden = k !== name;
+  for (const a of tabLinks) a.setAttribute("aria-current", a.dataset.tab === name ? "page" : "false");
+  const changed = currentTab !== name;
+  currentTab = name;
+  if (name === "characters") characters.renderHome($("#chars-home"));
+  if (name === "practice") practice.renderHome($("#practice-home"));
+  if (changed) window.scrollTo(0, scrollByTab[name] ?? 0);
+  document.title = { glossary: "Chinese Glossary", characters: "Characters · Chinese Glossary", practice: "Practice · Chinese Glossary" }[name];
+}
+
+function openSession(key, start) {
+  if (sessionKey !== key) {
+    sessionKey = key;
+    start(session);
+  }
+  session.hidden = false;
+  document.body.classList.add("locked");
+}
+
+function closeSession() {
+  if (sessionKey === null) return;
+  sessionKey = null;
+  session.hidden = true;
+  session.innerHTML = "";
+}
+
+function route() {
+  const h = location.hash || "#/";
+  let m = h.match(/^#\/(entry|char)\/(.+)$/);
+  if (m) {
+    detailBody.innerHTML = m[1] === "entry" ? glossary.entryView(m[2]) : glossary.charView(decodeURIComponent(m[2]));
+    detail.hidden = false;
+    detail.scrollTop = 0;
+    document.body.classList.add("locked");
+    document.activeElement?.blur?.();
+    return;
+  }
+  detail.hidden = true;
+
+  m = h.match(/^#\/learn\/(today|review|char\/.+)$/);
+  if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
+  if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
+
+  closeSession();
+  document.body.classList.remove("locked");
+  showTab(h.startsWith("#/characters") ? "characters" : h.startsWith("#/practice") ? "practice" : "glossary");
+}
+
+setRouter(route);
+
+// Internal links: push history (tabs replace, so the tab bar doesn't pile up history).
+document.addEventListener("click", (ev) => {
+  const link = ev.target.closest('a[href^="#/"]');
+  if (!link) return;
+  ev.preventDefault();
+  navigate(link.getAttribute("href"), { replace: Boolean(link.dataset.tab) });
+});
+
+$("#back").addEventListener("click", () => goBack("#/"));
+window.addEventListener("popstate", route);
+window.addEventListener("hashchange", route);
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !detail.hidden) goBack("#/");
+});
+
+// ---------- start ----------
+
+window.__appStarted = true;
+try {
+  await data.load("glossary.json");
+  glossary.init();
+} catch (err) {
+  $("#results").innerHTML = `<div class="empty"><h2>Couldn't load the glossary</h2><p>${String(err.message)}</p></div>`;
+}
+if (!history.state) history.replaceState({ depth: 0 }, "", location.hash || "#/");
+route();
+if (currentTab === "glossary" && detail.hidden && session.hidden) glossary.focusSearch();
+// In the background, so the other tabs open instantly. A character page opened
+// before it finished gets re-rendered with its learning status.
+cd.loadCharacters().then(() => { if (/^#\/char\//.test(location.hash)) route(); });
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* offline mode is a bonus, not a blocker */ });
+}

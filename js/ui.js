@@ -1,0 +1,37 @@
+// Small HTML helpers shared by all tabs.
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Mute grammar placeholders such as [数字] / [number].
+export const fmt = (s) => esc(s).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>');
+
+export const formatSource = (src) => {
+  const [folder, set] = src.split("/");
+  return `${folder} · set ${set}`;
+};
+
+export const plural = (n, word) =>
+  `${n} ${n === 1 ? word : word.endsWith("y") ? `${word.slice(0, -1)}ies` : word.endsWith("ch") ? `${word}es` : `${word}s`}`;
+
+export function cardHTML(e) {
+  const badge = e.kind === "word" ? "" : `<span class="badge">${e.kind}</span>`;
+  return `<a class="card" href="#/entry/${e.id}">
+    <div class="card-head"><span class="hz" lang="zh-Hans">${fmt(e.hanzi)}</span><span class="py">${fmt(e.pinyin)}</span></div>
+    <div class="meanings">
+      <div class="m"><span class="lang" title="English">EN</span><span>${esc(e.english)}</span></div>
+      <div class="m"><span class="lang" title="Italian" lang="it">IT</span><span lang="it">${esc(e.italian)}</span></div>
+    </div>
+    <div class="meta">${badge}<span>${e.sources.map(formatSource).join(", ")}</span></div>
+  </a>`;
+}
+
+export function listHTML(list, limit = list.length) {
+  return `<div class="list">${list.slice(0, limit).map(cardHTML).join("")}</div>`;
+}
+
+export function relativeDay(days) {
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}

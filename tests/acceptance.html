@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary acceptance tests</title>
+  <style>
+    body { font: 15px/1.5 -apple-system, system-ui, "PingFang SC", sans-serif; margin: 16px; }
+    li { margin: 4px 0; }
+    .pass::before { content: "✅ "; } .fail::before { content: "❌ "; }
+    .fail { color: #b00020; } code { background: #8882; padding: 0 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1 id="summary">Running…</h1>
+  <ol id="out"></ol>
+  <script type="module">
+    import * as d from "../js/data.js";
+    await d.load("../glossary.json");
+
+    const h = (list) => list.map((e) => e.hanzi);
+    const pos = (list, hanzi, pinyin) => list.findIndex((e) => e.hanzi === hanzi && (!pinyin || e.pinyin === pinyin));
+    const has = (list, ...hz) => hz.every((x) => pos(list, x) !== -1);
+    const lacks = (list, ...hz) => hz.every((x) => pos(list, x) === -1);
+
+    const tests = [
+      ["pinyin", "hao", (r) => new Set(h(r).slice(0, 2)).size === 2 && has(r.slice(0, 2), "好", "号")
+        && has(r, "好吃", "好喝", "号码") && lacks(r, "勺", "少", "炒")],
+      ["pinyin", "zhongguo", (r) => has(r, "中国")],
+      ["pinyin", "zhong guo", (r) => has(r, "中国")],
+      ["pinyin", "nu", (r) => has(r, "女", "女儿")],
+      ["pinyin", "nv", (r) => has(r, "女", "女儿")],
+      ["pinyin", "lu", (r) => has(r, "绿", "路", "路口")],
+      ["pinyin", "hái", (r) => pos(r, "还", "hái") === 0],
+      ["pinyin", "huan", (r) => pos(r, "还", "huán") < 3 && pos(r, "欢迎") < 5
+        && pos(r, "喜欢") > pos(r, "欢迎") && lacks(r, "床", "穿")],
+      ["pinyin", "haoch", (r) => pos(r, "好吃") === 0],
+      ["pinyin", "dianr", (r) => has(r, "一点儿", "有点儿", "你慢点儿")],
+      ["pinyin", "shi", (r) => has(r, "是", "十")],
+      ["pinyin", "jin", (r) => has(r, "近", "进", "斤")],
+      ["meaning", "citta", (r) => pos(r, "城市") !== -1],
+      ["meaning", "hotel", (r) => has(r, "酒店", "宾馆")],
+      ["meaning", "ora", (r) => pos(r, "现在") < 4 && pos(r, "小时") < 4 && pos(r, "现在") !== -1 && pos(r, "小时") !== -1],
+      ["meaning", "perche", (r) => r.length > 0],
+      ["meaning", "wrong", (r) => has(r, "错", "打错")],
+      ["hanzi", "电", (r) => r[0].hanzi === "电" && has(r, "电脑", "电视", "电影", "电话")],
+      ["hanzi", "还", (r) => pos(r, "还", "hái") !== -1 && pos(r, "还", "huán") !== -1],
+      ["entry", "1", () => d.getEntry(1)?.hanzi === "在哪里"],
+    ];
+
+    // Pinyin answer checking for the Practice tab: [typed, hanzi of entry, expected result]
+    const py = await import("../js/pinyin.js");
+    const byHanzi = (hz, pin) => d.allEntries().find((e) => e.hanzi === hz && (!pin || e.pinyin === pin));
+    const answers = [
+      ["hao3", "好", "right"], ["hǎo", "好", "right"], ["hâo", "好", "right"], ["hăo", "好", "right"],
+      ["hao", "好", "tones"], ["hao4", "好", "tones"], ["hao3", "号", "tones"], ["xiao3", "好", "wrong"],
+      ["xi3huan", "喜欢", "right"], ["xi3huan5", "喜欢", "right"], ["xǐhuan", "喜欢", "right"], ["xi3huan1", "喜欢", "right"],
+      ["xihuan3", "喜欢", "tones"], ["Zhong1guo2", "中国", "right"], ["zhōng guó", "中国", "right"],
+      ["nv3", "女", "right"], ["nü3", "女", "right"], ["nû", "女", "right"], ["nu:3", "女", "right"],
+      ["nv3'er2", "女儿", "right"], ["yi4dianr3", "一点儿", "right"], ["yi1dianr3", "一点儿", "right"],
+      ["jiu3dian4", "酒店", "right"], ["bin1guan3", "酒店", "wrong"],
+      ["xing1qi1tian1", "星期天/星期日", "right"], ["xing1qi1ri4", "星期天/星期日", "right"],
+    ];
+    for (const [typed, hz, want] of answers) {
+      const e = byHanzi(hz);
+      const got = e ? py.check(typed, e).result : "missing entry";
+      tests.push(["answer", `${typed} → ${hz}`, () => got === want, `${got} (want ${want})`]);
+    }
+
+    let failed = 0;
+    const out = document.getElementById("out");
+    for (const [mode, q, check, note] of tests) {
+      if (mode === "answer") {
+        const ok = check();
+        if (!ok) failed++;
+        out.insertAdjacentHTML("beforeend", `<li class="${ok ? "pass" : "fail"}">answer <code>${q}</code>: ${note}</li>`);
+        continue;
+      }
+      const r = mode === "entry" ? [] : d.search(q, mode);
+      let ok = false;
+      try { ok = check(r); } catch { ok = false; }
+      if (!ok) failed++;
+      const top = r.slice(0, 8).map((e) => `${e.hanzi} ${e.pinyin}`).join(" · ");
+      out.insertAdjacentHTML("beforeend",
+        `<li class="${ok ? "pass" : "fail"}">${mode} <code>${q}</code>: ${r.length} results. ${top}</li>`);
+    }
+    document.getElementById("summary").textContent =
+      failed ? `${failed} of ${tests.length} failed` : `All ${tests.length} passed`;
+    window.testResult = { failed, total: tests.length };
+  </script>
+</body>
+</html>
