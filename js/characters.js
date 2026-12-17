@@ -1,14 +1,15 @@
 // Characters tab: 5 new characters a day (most-used in your glossary first),
 // learnt in 4 steps (look, watch, trace, draw from memory), plus reviews, plus
 // extra practice of learned characters in 4 modes (copy 3 times, draw from the
-// meaning, read it, paper mode).
+// meaning, read it, paper mode), plus a Sunday review of the week's characters
+// and an end-of-month read-through of everything learned so far.
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
 import { progress, save, today, addDays, daysBetween, logActivity, streak, doneToday } from "./store.js";
-import { schedule, gradeDrawing, GRADE_TEXT } from "./srs.js";
+import { schedule, gradeDrawing, isDue, GRADE_TEXT } from "./srs.js";
 import { createWriter, quiz, strokeCount } from "./writer.js";
 import { goBack } from "./nav.js";
-import { esc, plural, relativeDay } from "./ui.js";
+import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
 
 // ---------- queue logic ----------
@@ -94,6 +95,7 @@ export async function renderHome(el) {
   const learnedCount = Object.keys(p.chars).length;
   const next = nextReview();
   const st = streak();
+  const periodic = periodicReviews();
 
   el.innerHTML = `
     <div class="stats">
@@ -102,6 +104,9 @@ export async function renderHome(el) {
       <div class="stat"><b>${doneToday("chars") + doneToday("charReviews")}</b><span>done today</span></div>
     </div>
     <div class="bar-track"><div class="bar-fill" style="width:${(100 * learnedCount) / Math.max(1, total)}%"></div></div>
+    <a class="stats-link" href="#/stats">📊 All stats</a>
+
+    ${periodic.filter((r) => r.open).map(periodicPanel).join("")}
 
     <section class="panel">
       <h2>Today's new characters</h2>
@@ -119,6 +124,7 @@ export async function renderHome(el) {
            <div class="tiles small">${due.slice(0, 12).map((c) => `<span class="mini" lang="zh-Hans">${c}</span>`).join("")}${due.length > 12 ? `<span class="mini more-n">+${due.length - 12}</span>` : ""}</div>
            <a class="button primary block-btn" href="#/learn/review">Start reviews</a>`
         : `<p class="sub">Nothing due.${next ? ` Next: ${plural(next.count, "character")} ${relativeDay(daysBetween(today(), next.due))}.` : " Learn some characters first."}</p>`}
+      ${periodic.filter((r) => !r.open).map((r) => `<p class="sub periodic-next">${r.icon} ${esc(r.nextText)}</p>`).join("")}
     </section>
 
     <section class="panel">
@@ -188,20 +194,128 @@ function practiced(c, grade) {
 }
 const practiceNote = (grade) => (grade === "again" ? "It'll come back for a review tomorrow." : "Review schedule unchanged.");
 
-// kind: "today" | "review" | "char/<c>" | "practice/<mode>"
+// ---------- Sunday and end-of-month reviews ----------
+//
+// Sunday: draw every character you learned that week (Mon–Sun), from memory.
+//   Open on Sunday, and still on Monday and Tuesday if you missed it.
+// End of month: a quick read-through (pick the pinyin + meaning) of everything
+//   learned so far. Open on the last 3 days of the month, and the first 3 of the
+//   next if you missed it. You can do it in parts: progress is kept.
+// Both combine with spaced repetition: a character that's due anyway counts as
+// its review; otherwise it's practice (never delays a review, a miss brings it
+// to tomorrow).
+
+const dow = (day) => { const [y, m, d] = day.split("-").map(Number); return new Date(y, m - 1, d).getDay(); };
+const monday = (day) => addDays(day, -((dow(day) + 6) % 7));
+const lastOfMonth = (month) => { const [y, m] = month.split("-").map(Number); return today(new Date(y, m, 0)); };
+const prevMonth = (month) => { const [y, m] = month.split("-").map(Number); return today(new Date(y, m - 2, 1)).slice(0, 7); };
+
+function periodState(kind, id) {
+  const p = progress();
+  const r = p.reviews?.[kind];
+  return r?.id === id ? r : { id, seen: [], done: false };
+}
+
+function weekChars(mon) {
+  const sun = addDays(mon, 6);
+  return Object.entries(progress().chars).filter(([c, r]) => r.added >= mon && r.added <= sun && cd.hasStrokes(c)).map(([c]) => c);
+}
+function monthChars(month) {
+  const end = lastOfMonth(month);
+  return Object.entries(progress().chars).filter(([c, r]) => r.added <= end && cd.hasStrokes(c)).map(([c]) => c);
+}
+
+export function periodicReviews(day = today()) {
+  const out = [];
+  // Week
+  const wd = dow(day); // 0 = Sunday
+  const thisMon = monday(day);
+  const weekId = wd === 0 ? thisMon : wd <= 2 ? addDays(thisMon, -7) : null;
+  const wstate = weekId ? periodState("week", weekId) : null;
+  const wchars = weekId ? weekChars(weekId) : [];
+  if (weekId && !wstate.done && wchars.length) {
+    out.push({ kind: "week", id: weekId, icon: "📅", open: true, chars: wchars, seen: wstate.seen,
+      title: wd === 0 ? "Sunday review" : "Sunday review (catch-up)",
+      what: `The ${plural(wchars.length, "character")} you learned ${shortDate(weekId, { weekday: false })} – ${shortDate(addDays(weekId, 6), { weekday: false })}. You draw each one from memory.` });
+  } else {
+    const nextSun = addDays(thisMon, 6) > day ? addDays(thisMon, 6) : addDays(thisMon, 13);
+    const sunday = wd === 0 ? addDays(day, 7) : nextSun;
+    const soFar = weekChars(monday(addDays(sunday, -6))).length;
+    out.push({ kind: "week", open: false, icon: "📅",
+      nextText: `${weekId && wstate.done ? "Sunday review done ✓ " : wd === 0 ? "Nothing new to review this Sunday. " : ""}Next Sunday review: ${shortDate(sunday)}${soFar ? `, ${plural(soFar, "character")} so far` : ""}.` });
+  }
+  // Month
+  const month = day.slice(0, 7);
+  const dom = Number(day.slice(8));
+  const last = Number(lastOfMonth(month).slice(8));
+  const monthId = dom >= last - 2 ? month : dom <= 3 ? prevMonth(month) : null;
+  const mstate = monthId ? periodState("month", monthId) : null;
+  const mchars = monthId ? monthChars(monthId) : [];
+  if (monthId && !mstate.done && mchars.length) {
+    const [y, m] = monthId.split("-").map(Number);
+    const name = new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long" });
+    out.push({ kind: "month", id: monthId, icon: "🗓️", open: true, chars: mchars, seen: mstate.seen,
+      title: `End of ${name}: look back at everything`,
+      what: `All ${plural(mchars.length, "character")} you've learned. A quick read-through: pick the pinyin and meaning. Any you miss come back tomorrow. You can do it in parts.` });
+  } else {
+    const from = addDays(lastOfMonth(month), -2);
+    out.push({ kind: "month", open: false, icon: "🗓️",
+      nextText: monthId && mstate.done ? "End-of-month review done ✓" : `End-of-month review: from ${shortDate(from)}.` });
+  }
+  return out;
+}
+
+function periodicPanel(r) {
+  const left = r.chars.filter((c) => !r.seen.includes(c)).length;
+  const started = left < r.chars.length;
+  return `<section class="panel periodic">
+      <h2>${r.icon} ${esc(r.title)}</h2>
+      <p class="sub">${esc(r.what)}</p>
+      ${started ? `<div class="bar-track"><div class="bar-fill" style="width:${(100 * (r.chars.length - left)) / r.chars.length}%"></div></div>
+        <p class="sub">${r.chars.length - left} of ${r.chars.length} done, ${left} to go.</p>` : ""}
+      <a class="button primary block-btn" href="#/learn/${r.kind}">${started ? "Continue" : "Start"}</a>
+    </section>`;
+}
+
+// Grading shared by practice and the Sunday / monthly reviews. Returns the note to show.
+function gradeExtra(s, c, grade) {
+  if (s.mode === "week" || s.mode === "month") {
+    const p = progress();
+    p.reviews ??= {};
+    const st = periodState(s.mode, s.periodId);
+    if (!st.seen.includes(c)) st.seen = [...st.seen, c];
+    p.reviews[s.mode] = st;
+    if (isDue(p.chars[c])) {
+      record(c, grade, "charReviews");
+      return `Counted as today's review. Next ${relativeDay(daysBetween(today(), progress().chars[c].due))}.`;
+    }
+    save();
+  }
+  practiced(c, grade);
+  return practiceNote(grade);
+}
+
+// kind: "today" | "review" | "char/<c>" | "practice/<mode>" | "week" | "month"
 export async function startSession(el, kind) {
   el.innerHTML = '<p class="status" style="padding:24px">Loading…</p>';
   await cd.loadCharacters();
 
   let queue;
   let mode;
+  let periodId = null;
   if (kind === "today") { queue = todaysPicks().filter((c) => !learned(c)); mode = "learn"; }
   else if (kind === "review") { queue = dueChars(); mode = "review"; }
   else if (kind.startsWith("practice/")) { queue = practiceQueue(); mode = "practice"; }
+  else if (kind === "week" || kind === "month") {
+    const r = periodicReviews().find((x) => x.kind === kind && x.open);
+    mode = kind;
+    queue = r ? r.chars.filter((c) => !r.seen.includes(c)).sort(() => Math.random() - 0.5) : [];
+    periodId = r?.id;
+  }
   else { queue = [decodeURIComponent(kind.slice(5))]; mode = "learn"; }
   queue = queue.filter(cd.hasStrokes);
 
-  const s = { el, mode, queue, i: 0, results: [], writer: null, pmode: kind.split("/")[1] };
+  const s = { el, mode, queue, i: 0, results: [], writer: null, pmode: kind.split("/")[1], periodId };
   el.innerHTML = `
     <div class="sess-bar">
       <button type="button" class="icon-btn" data-act="close" aria-label="Close">✕</button>
@@ -213,7 +327,7 @@ export async function startSession(el, kind) {
 
   if (!queue.length) {
     body(s).innerHTML = `<div class="empty"><div class="big" lang="zh-Hans">好</div>
-      <h2>Nothing to do here</h2><p>${mode === "review" ? "No reviews due." : mode === "practice" ? "Learn some characters first." : "No characters left for today."}</p>
+      <h2>Nothing to do here</h2><p>${mode === "review" ? "No reviews due." : mode === "practice" ? "Learn some characters first." : mode === "week" || mode === "month" ? "This review isn't open right now, or it's already done." : "No characters left for today."}</p>
       <button type="button" class="button primary" data-act="close2">Back</button></div>`;
     body(s).querySelector('[data-act="close2"]').onclick = () => goBack("#/characters");
     return;
@@ -234,6 +348,8 @@ function next(s) {
   const c = s.queue[s.i];
   if (s.mode === "review") return reviewStep(s, c);
   if (s.mode === "practice") return { fade: fadeStep, draw: drawStep, read: readStep, paper: paperStep }[s.pmode](s, c);
+  if (s.mode === "week") return drawStep(s, c);
+  if (s.mode === "month") return readStep(s, c);
   // Practising a character you already know doesn't change its schedule.
   s.practiceOnly = learned(c);
   lookStep(s, c);
@@ -489,8 +605,8 @@ async function drawStep(s, c) {
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
   const grade = gradeDrawing(await drawFromMemory(s, c));
-  practiced(c, grade);
-  showResult(s, `${GRADE_TEXT[grade]} ${practiceNote(grade)}`, nextLabel(s), () => advance(s, c, grade));
+  const note = gradeExtra(s, c, grade);
+  showResult(s, `${GRADE_TEXT[grade]} ${note}`, nextLabel(s), () => advance(s, c, grade));
 }
 
 // Practice 3: read it. See the character, pick its pinyin + meaning out of 4.
@@ -531,9 +647,9 @@ function readStep(s, c) {
     }
     if (!ok) b.classList.add("wrong");
     const grade = ok ? "good" : "again";
-    practiced(c, grade);
+    const note = gradeExtra(s, c, grade);
     body(s).querySelector(".read-more").hidden = false;
-    showResult(s, ok ? `Right! ${practiceNote(grade)}` : `Not this time: it's ${pinyinShort(c)}. ${practiceNote(grade)}`, nextLabel(s), () => advance(s, c, grade));
+    showResult(s, ok ? `Right! ${note}` : `Not this time: it's ${pinyinShort(c)}. ${note}`, nextLabel(s), () => advance(s, c, grade));
   };
 }
 
@@ -571,12 +687,18 @@ function paperStep(s, c) {
 }
 
 function summary(s) {
+  if ((s.mode === "week" || s.mode === "month") && s.periodId) {
+    const p = progress();
+    p.reviews ??= {};
+    p.reviews[s.mode] = { ...periodState(s.mode, s.periodId), done: true };
+    save();
+  }
   const emoji = { easy: "🌟", good: "✅", hard: "💪", again: "🔁" };
   body(s).innerHTML = `<div class="empty">
       <div class="big" lang="zh-Hans">完成</div>
       <h2>Done! <span class="sub">完成 wánchéng</span></h2>
       <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item"><span lang="zh-Hans">${c}</span>${emoji[g]}</span>`).join("")}</div>
-      <p>${s.mode === "review" ? "Reviews done." : s.mode === "practice" ? `${plural(s.results.length, "character")} practised.` : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
+      <p>${s.mode === "review" ? "Reviews done." : s.mode === "practice" ? `${plural(s.results.length, "character")} practised.` : s.mode === "week" ? "Sunday review done. See you next week!" : s.mode === "month" ? "Month reviewed. 一个月了 yí ge yuè le!" : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
       <button type="button" class="button primary" data-act="close2">Back to Characters</button>
     </div>`;
   s.el.querySelector(".sess-fill").style.width = "100%";

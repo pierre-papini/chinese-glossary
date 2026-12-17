@@ -89,6 +89,7 @@ export async function renderHome(el) {
       <div class="stat"><b>${streak()}</b><span>day streak${streak() ? " 🔥" : ""}</span></div>
       <div class="stat"><b>${Object.keys(p.vocab).length}</b><span>words practised</span></div>
     </div>
+    <a class="stats-link" href="#/stats">📊 All stats</a>
     <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (100 * done) / goal)}%"></div></div>
 
     <section class="panel">

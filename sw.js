@@ -2,7 +2,7 @@
 // opens from the cache instantly and refreshes the cache in the background
 // ("stale-while-revalidate"), so new flashcards show up on the next launch.
 // Bump VERSION only if you add or rename files in SHELL.
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = `glossary-${VERSION}`;
 const SHELL = [
   "./",
@@ -17,6 +17,7 @@ const SHELL = [
   "js/pinyin.js",
   "js/practice.js",
   "js/srs.js",
+  "js/stats.js",
   "js/store.js",
   "js/sync.js",
   "js/ui.js",
@@ -31,7 +32,13 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser's own HTTP cache, so a new version is never
+  // installed with a mix of new and old files (GitHub Pages caches files for 10 min).
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -49,7 +56,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(req, { ignoreSearch: true });
-    const fresh = fetch(req)
+    const fresh = fetch(req, { cache: "no-cache" }) // always ask the server (cheap if unchanged)
       .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; })
       .catch(() => undefined);
     if (cached) {

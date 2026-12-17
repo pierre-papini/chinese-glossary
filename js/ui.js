@@ -35,3 +35,9 @@ export function relativeDay(days) {
   if (days === 1) return "tomorrow";
   return `in ${days} days`;
 }
+
+// "2026-12-21" -> "Sun 21 Dec"
+export function shortDate(day, { weekday = true } = {}) {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { ...(weekday ? { weekday: "short" } : {}), day: "numeric", month: "short" });
+}

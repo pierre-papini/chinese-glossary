@@ -6,7 +6,8 @@
 //   daily      = today's new characters, fixed for the day
 //   later      = characters you swapped out (moved to the back of the queue)
 //   log[date]  = what you did each day (for streaks and stats)
-//   meta       = when daily / later / settings last changed (ms), for syncing
+//   reviews    = Sunday / end-of-month review progress: { week: {id, seen, done}, month: {…} }
+//   meta       = when daily / later / settings / reviews last changed (ms), for syncing
 //
 // Every chars/vocab record also carries t = when it last changed (ms), stamped
 // automatically by save(). Sync (js/sync.js) uses these to merge devices:
@@ -22,10 +23,11 @@ const blank = () => ({
   later: [],
   log: {},
   settings: { newPerDay: 5, answer: "pinyin", sets: null, vocabGoal: 20 },
+  reviews: {},
   meta: {},
 });
 
-export const SECTIONS = ["daily", "later", "settings"];
+export const SECTIONS = ["daily", "later", "settings", "reviews"];
 
 let state = read();
 

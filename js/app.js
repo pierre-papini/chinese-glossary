@@ -11,6 +11,9 @@
 //   #/learn/review         character reviews
 //   #/learn/char/<汉字>    learn / practise one character
 //   #/learn/practice/<m>   practise learned characters: fade | draw | read | paper
+//   #/learn/week           Sunday review (this week's characters)
+//   #/learn/month          end-of-month read-through
+//   #/stats                stats page
 //   #/practice/go          practice session (uses the saved selection)
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
@@ -18,6 +21,7 @@ import * as glossary from "./glossary.js";
 import * as characters from "./characters.js";
 import * as practice from "./practice.js";
 import * as sync from "./sync.js";
+import * as stats from "./stats.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -72,9 +76,10 @@ function route() {
   }
   detail.hidden = true;
 
-  m = h.match(/^#\/learn\/(today|review|char\/.+|practice\/(?:fade|draw|read|paper))$/);
+  m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|read|paper))$/);
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
+  if (h === "#/stats") { openSession(h, (el) => stats.render(el)); return; }
 
   closeSession();
   document.body.classList.remove("locked");
