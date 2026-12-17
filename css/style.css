@@ -727,3 +727,60 @@ details.panel[open] > summary h2::after { content: " ⌄"; }
 }
 .answer-card .hz { font-size: 44px; line-height: 1.2; }
 .answer-card .py { font-size: 22px; color: var(--accent); }
+
+/* ---------- login + account ---------- */
+.login {
+  position: fixed; inset: 0; z-index: 50;
+  background: var(--bg);
+  display: grid; place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.login[hidden] { display: none; }
+.login-box { width: 100%; max-width: 340px; text-align: center; }
+.login-logo {
+  width: 84px; height: 84px; margin: 0 auto 12px; border-radius: 20px;
+  background: #c0392b; color: #fff7ef; font-size: 52px; line-height: 84px; font-weight: 600;
+}
+.login h1 { font-size: 22px; margin: 0 0 20px; }
+.login form { text-align: left; display: grid; gap: 6px; }
+.login label { font-size: 14px; color: var(--muted, #7a756e); margin-top: 8px; }
+.login input {
+  font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card, transparent); color: var(--text);
+}
+.login input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.login-msg { min-height: 1.4em; margin: 8px 0 4px; font-size: 15px; color: var(--accent); }
+.login-msg.ok { color: var(--good, #2e7d32); }
+.login .button { margin-top: 4px; }
+
+.account {
+  margin: 18px 4px 8px; padding-top: 12px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between;
+  font-size: 14px; color: var(--muted, #7a756e);
+}
+.account b { color: var(--text); font-weight: 600; }
+.account .linkish {
+  font: inherit; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer;
+}
+
+/* ---------- character practice ---------- */
+.modes { display: grid; gap: 8px; margin-top: 10px; }
+.mode {
+  display: flex; gap: 12px; align-items: center; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration: none;
+}
+.mode:active { background: var(--accent-soft); }
+.mode-icon { font-size: 24px; width: 32px; text-align: center; flex: none; }
+.mode b { display: block; font-weight: 600; }
+.mode .sub { display: block; font-size: 14px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.button.opt { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; min-height: 64px; white-space: normal; }
+.button.opt .py { color: var(--accent); font-size: 18px; }
+.button.opt.right { border-color: var(--good); background: var(--good-soft); }
+.button.opt.wrong { border-color: var(--accent); background: var(--accent-soft); }
+.grade-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 16px; }
+.grade-row .button { padding-left: 4px; padding-right: 4px; }
+.paper-answer[hidden], .read-more[hidden] { display: none; }
+[hidden] { display: none !important; }
+.button.opt:disabled { opacity: 1; cursor: default; }

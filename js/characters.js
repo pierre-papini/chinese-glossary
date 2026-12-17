@@ -1,12 +1,15 @@
 // Characters tab: 5 new characters a day (most-used in your glossary first),
-// learnt in 4 steps (look, watch, trace, draw from memory), plus reviews.
+// learnt in 4 steps (look, watch, trace, draw from memory), plus reviews, plus
+// extra practice of learned characters in 4 modes (copy 3 times, draw from the
+// meaning, read it, paper mode).
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
-import { progress, save, today, daysBetween, logActivity, streak, doneToday } from "./store.js";
+import { progress, save, today, addDays, daysBetween, logActivity, streak, doneToday } from "./store.js";
 import { schedule, gradeDrawing, GRADE_TEXT } from "./srs.js";
 import { createWriter, quiz, strokeCount } from "./writer.js";
 import { goBack } from "./nav.js";
 import { esc, plural, relativeDay } from "./ui.js";
+import { accountHTML } from "./sync.js";
 
 // ---------- queue logic ----------
 
@@ -118,10 +121,20 @@ export async function renderHome(el) {
         : `<p class="sub">Nothing due.${next ? ` Next: ${plural(next.count, "character")} ${relativeDay(daysBetween(today(), next.due))}.` : " Learn some characters first."}</p>`}
     </section>
 
+    <section class="panel">
+      <h2>Practise</h2>
+      ${learnedCount
+        ? `<p class="sub">Your ${plural(learnedCount, "learned character")}, weakest first${learnedCount > PRACTICE_SIZE ? `, ${PRACTICE_SIZE} at a time` : ""}. Extra practice never delays a review; if one goes badly, it comes back tomorrow.</p>
+           <div class="modes">${PRACTICE_MODES.map(([m, icon, name, what]) =>
+             `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>`
+        : '<p class="sub">Learn a few characters first, then practise them here in four ways.</p>'}
+    </section>
+
     <details class="panel">
       <summary><h2>All characters</h2><span class="sub">${total}, most used first. Tap one to learn or practise it.</span></summary>
       <div class="all-grid" data-lazy="1"></div>
-    </details>`;
+    </details>
+    ${accountHTML()}`;
 
   el.querySelector("details").addEventListener("toggle", (ev) => {
     const grid = ev.target.querySelector(".all-grid");
@@ -140,7 +153,42 @@ export async function renderHome(el) {
 
 // ---------- sessions ----------
 
-// kind: "today" | "review" | "char/<c>"
+// ---------- extra practice ----------
+
+const PRACTICE_SIZE = 10;
+const PRACTICE_MODES = [
+  ["fade", "✍️", "Copy it 3 times", "With the outline, a faint outline, then a blank box"],
+  ["draw", "🧠", "Draw from the meaning", "See the pinyin and meaning, write the character"],
+  ["read", "👀", "Read it", "See the character, pick its pinyin and meaning"],
+  ["paper", "📝", "Paper mode", "Write it on paper or a whiteboard, then check yourself"],
+];
+
+// Higher = weaker: forgotten often, low ease, recent struggles.
+function weakness(r) {
+  const recent = (r.history ?? []).slice(-3).reduce((a, [, g]) => a + (g === "again" ? 2 : g === "hard" ? 1 : 0), 0);
+  return r.lapses * 3 + (2.5 - r.ease) * 4 + recent;
+}
+
+export function practiceQueue(n = PRACTICE_SIZE) {
+  return Object.entries(progress().chars)
+    .filter(([c]) => cd.hasStrokes(c))
+    .map(([c, r]) => [c, weakness(r) + Math.random() * 0.5]) // a little shuffle between equals
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n)
+    .map(([c]) => c);
+}
+
+// Practice never pushes a review later; a bad result brings it forward to tomorrow.
+function practiced(c, grade) {
+  const p = progress();
+  const r = p.chars[c];
+  const tomorrow = addDays(today(), 1);
+  if (r && grade === "again" && r.due > tomorrow) { p.chars[c] = { ...r, due: tomorrow }; save(); }
+  logActivity("charPractice");
+}
+const practiceNote = (grade) => (grade === "again" ? "It'll come back for a review tomorrow." : "Review schedule unchanged.");
+
+// kind: "today" | "review" | "char/<c>" | "practice/<mode>"
 export async function startSession(el, kind) {
   el.innerHTML = '<p class="status" style="padding:24px">Loading…</p>';
   await cd.loadCharacters();
@@ -149,10 +197,11 @@ export async function startSession(el, kind) {
   let mode;
   if (kind === "today") { queue = todaysPicks().filter((c) => !learned(c)); mode = "learn"; }
   else if (kind === "review") { queue = dueChars(); mode = "review"; }
+  else if (kind.startsWith("practice/")) { queue = practiceQueue(); mode = "practice"; }
   else { queue = [decodeURIComponent(kind.slice(5))]; mode = "learn"; }
   queue = queue.filter(cd.hasStrokes);
 
-  const s = { el, mode, queue, i: 0, results: [], writer: null };
+  const s = { el, mode, queue, i: 0, results: [], writer: null, pmode: kind.split("/")[1] };
   el.innerHTML = `
     <div class="sess-bar">
       <button type="button" class="icon-btn" data-act="close" aria-label="Close">✕</button>
@@ -164,7 +213,7 @@ export async function startSession(el, kind) {
 
   if (!queue.length) {
     body(s).innerHTML = `<div class="empty"><div class="big" lang="zh-Hans">好</div>
-      <h2>Nothing to do here</h2><p>${mode === "review" ? "No reviews due." : "No characters left for today."}</p>
+      <h2>Nothing to do here</h2><p>${mode === "review" ? "No reviews due." : mode === "practice" ? "Learn some characters first." : "No characters left for today."}</p>
       <button type="button" class="button primary" data-act="close2">Back</button></div>`;
     body(s).querySelector('[data-act="close2"]').onclick = () => goBack("#/characters");
     return;
@@ -184,6 +233,7 @@ function next(s) {
   if (s.i >= s.queue.length) return summary(s);
   const c = s.queue[s.i];
   if (s.mode === "review") return reviewStep(s, c);
+  if (s.mode === "practice") return { fade: fadeStep, draw: drawStep, read: readStep, paper: paperStep }[s.pmode](s, c);
   // Practising a character you already know doesn't change its schedule.
   s.practiceOnly = learned(c);
   lookStep(s, c);
@@ -365,18 +415,23 @@ function record(c, grade, kind) {
   logActivity(kind);
 }
 
-// Review: you get the meaning + a word with the character blanked out, and draw it.
-async function reviewStep(s, c) {
+// The meaning + a word with the character blanked out (reviews, draw, paper mode).
+function promptHTML(c) {
   const example = data.entriesContaining(c).find((e) => e.hanzi !== c && !e.hanzi.includes("[") && e.hanzi.length <= 6);
   const r = cd.readings(c)[0];
-  body(s).innerHTML = `
-    <p class="instr">Draw the character:</p>
-    <div class="review-prompt">
+  return `<div class="review-prompt">
       <span class="py big-py">${esc(r.pinyin)}</span>
       <div class="m"><span class="lang">EN</span><span>${esc(r.english)}</span></div>
       ${r.italian ? `<div class="m"><span class="lang">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
       ${example ? `<div class="example">as in <span lang="zh-Hans">${esc(example.hanzi.replaceAll(c, "＿"))}</span> <span class="py">${esc(example.pinyin)}</span></div>` : ""}
-    </div>
+    </div>`;
+}
+
+// Review: you get the meaning + a word with the character blanked out, and draw it.
+async function reviewStep(s, c) {
+  body(s).innerHTML = `
+    <p class="instr">Draw the character:</p>
+    ${promptHTML(c)}
     <div class="writer-wrap"><div class="writer"></div></div>
     <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
@@ -388,13 +443,140 @@ async function reviewStep(s, c) {
   showResult(s, `${GRADE_TEXT[grade]} Next review ${relativeDay(daysBetween(today(), due))}.`, nextLabel(s), () => advance(s, c, grade));
 }
 
+// Practice 1: copy it 3 times, with less help each time. Graded on the last one.
+async function fadeStep(s, c) {
+  const rounds = [
+    { name: "Outline", say: "1 of 3: trace the outline.", outline: true, faint: false, hint: 1 },
+    { name: "Faint", say: "2 of 3: again, with a faint outline.", outline: true, faint: true, hint: 2 },
+    { name: "Blank", say: "3 of 3: now in a blank box.", outline: false, faint: false, hint: 3 },
+  ];
+  body(s).innerHTML = `
+    <p class="instr"><span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span></p>
+    <div class="steps">${rounds.map((r) => `<span>${r.name}</span>`).join("")}</div>
+    <div class="writer-wrap"><div class="writer"></div></div>
+    <p class="feedback-line" aria-live="polite"></p>
+    <div class="result" hidden></div>`;
+  const box = body(s).querySelector(".writer");
+  const line = body(s).querySelector(".feedback-line");
+  const dots = [...body(s).querySelectorAll(".steps span")];
+  let res;
+  for (const [i, r] of rounds.entries()) {
+    dots.forEach((d, j) => { d.className = j < i ? "past" : j === i ? "now" : ""; });
+    line.textContent = r.say;
+    const w = (s.writer = createWriter(box, c, { outline: r.outline, faint: r.faint, show: false }));
+    res = await quiz(w, {
+      hintAfter: r.hint,
+      onStroke: (st, ok) => { line.textContent = ok ? `${r.say} Stroke ${st.strokeNum + 1} ✓` : "Not quite, try that stroke again."; },
+    });
+    if (i < rounds.length - 1) {
+      line.textContent = res.mistakes ? `Done, with ${plural(res.mistakes, "slip")}.` : "Clean! 👌";
+      await new Promise((ok) => setTimeout(ok, 900));
+    }
+  }
+  dots.forEach((d) => { d.className = "past"; });
+  const grade = gradeDrawing(res);
+  practiced(c, grade);
+  showResult(s, `Blank box: ${GRADE_TEXT[grade].toLowerCase()} ${practiceNote(grade)}`, nextLabel(s), () => advance(s, c, grade));
+}
+
+// Practice 2: draw it from the meaning (like a review, but any time).
+async function drawStep(s, c) {
+  body(s).innerHTML = `
+    <p class="instr">Draw the character:</p>
+    ${promptHTML(c)}
+    <div class="writer-wrap"><div class="writer"></div></div>
+    <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
+    <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
+    <div class="result" hidden></div>`;
+  const grade = gradeDrawing(await drawFromMemory(s, c));
+  practiced(c, grade);
+  showResult(s, `${GRADE_TEXT[grade]} ${practiceNote(grade)}`, nextLabel(s), () => advance(s, c, grade));
+}
+
+// Practice 3: read it. See the character, pick its pinyin + meaning out of 4.
+const shortMeaning = (c) => cd.readings(c)[0].english.split(/[;,]/)[0].trim().slice(0, 32);
+
+function distractors(c, n = 3) {
+  const used = new Set([pinyinShort(c), shortMeaning(c)]);
+  const pool = [...Object.keys(progress().chars), ...cd.ranking().slice(0, 300)].filter((x) => x !== c && cd.hasStrokes(x));
+  const out = [];
+  for (const x of pool.sort(() => Math.random() - 0.5)) {
+    if (out.length === n) break;
+    const py = pinyinShort(x);
+    const m = shortMeaning(x);
+    if (used.has(py) || used.has(m)) continue;
+    used.add(py); used.add(m);
+    out.push(x);
+  }
+  return out;
+}
+
+function readStep(s, c) {
+  const options = [c, ...distractors(c)].sort(() => Math.random() - 0.5);
+  body(s).innerHTML = `
+    <p class="instr">What's this character?</p>
+    <div class="look-char" lang="zh-Hans">${c}</div>
+    <div class="options">${options.map((x) =>
+      `<button type="button" class="button opt" data-opt="${x}"><span class="py">${esc(pinyinShort(x))}</span><span>${esc(shortMeaning(x))}</span></button>`).join("")}</div>
+    <div class="read-more" hidden>${meaningLines(c)}</div>
+    <div class="result" hidden></div>`;
+  body(s).querySelector(".options").onclick = (ev) => {
+    const b = ev.target.closest("[data-opt]");
+    if (!b || body(s).querySelector(".options").dataset.done) return;
+    body(s).querySelector(".options").dataset.done = "1";
+    const ok = b.dataset.opt === c;
+    for (const o of body(s).querySelectorAll("[data-opt]")) {
+      o.disabled = true;
+      if (o.dataset.opt === c) o.classList.add("right");
+    }
+    if (!ok) b.classList.add("wrong");
+    const grade = ok ? "good" : "again";
+    practiced(c, grade);
+    body(s).querySelector(".read-more").hidden = false;
+    showResult(s, ok ? `Right! ${practiceNote(grade)}` : `Not this time: it's ${pinyinShort(c)}. ${practiceNote(grade)}`, nextLabel(s), () => advance(s, c, grade));
+  };
+}
+
+// Practice 4: paper mode. Write it by hand, then compare with the stroke-order animation.
+function paperStep(s, c) {
+  body(s).innerHTML = `
+    <p class="instr">Write it on paper or a whiteboard, then check.</p>
+    ${promptHTML(c)}
+    <div class="actions"><button type="button" class="button primary" data-reveal>Show the answer</button></div>
+    <div class="paper-answer" hidden>
+      <div class="writer-wrap"><div class="writer"></div></div>
+      <div class="actions row"><button type="button" class="button" data-replay>▶ Play again</button></div>
+      <p class="instr">Check the shape and the stroke order. How did you do?</p>
+      <div class="grade-row">
+        <button type="button" class="button" data-g="again">✗ Wrong</button>
+        <button type="button" class="button" data-g="hard">~ Some slips</button>
+        <button type="button" class="button primary" data-g="good">✓ Right</button>
+      </div>
+    </div>`;
+  const ans = body(s).querySelector(".paper-answer");
+  body(s).querySelector("[data-reveal]").onclick = (ev) => {
+    ev.target.hidden = true;
+    ans.hidden = false;
+    const w = (s.writer = createWriter(ans.querySelector(".writer"), c, { outline: true, show: false }));
+    w.animateCharacter();
+    ans.querySelector("[data-replay]").onclick = async () => { await w.hideCharacter({ duration: 0 }); w.animateCharacter(); };
+    ans.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  ans.querySelector(".grade-row").onclick = (ev) => {
+    const b = ev.target.closest("[data-g]");
+    if (!b) return;
+    practiced(c, b.dataset.g);
+    advance(s, c, b.dataset.g);
+  };
+}
+
 function summary(s) {
   const emoji = { easy: "🌟", good: "✅", hard: "💪", again: "🔁" };
   body(s).innerHTML = `<div class="empty">
       <div class="big" lang="zh-Hans">完成</div>
       <h2>Done! <span class="sub">完成 wánchéng</span></h2>
       <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item"><span lang="zh-Hans">${c}</span>${emoji[g]}</span>`).join("")}</div>
-      <p>${s.mode === "review" ? "Reviews done." : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
+      <p>${s.mode === "review" ? "Reviews done." : s.mode === "practice" ? `${plural(s.results.length, "character")} practised.` : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
       <button type="button" class="button primary" data-act="close2">Back to Characters</button>
     </div>`;
   s.el.querySelector(".sess-fill").style.width = "100%";

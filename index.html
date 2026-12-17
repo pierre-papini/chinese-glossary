@@ -66,6 +66,21 @@
     </a>
   </nav>
 
+  <section id="login" class="login" hidden aria-modal="true" role="dialog" aria-labelledby="login-title">
+    <div class="login-box">
+      <div class="login-logo" lang="zh-Hans" aria-hidden="true">词</div>
+      <h1 id="login-title">Chinese Glossary</h1>
+      <form id="login-form">
+        <label for="login-user">Username</label>
+        <input id="login-user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label for="login-pass">Password</label>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password">
+        <p id="login-msg" class="login-msg" aria-live="polite"></p>
+        <button id="login-go" class="button primary block-btn" type="submit">Log in</button>
+      </form>
+    </div>
+  </section>
+
   <section id="session" class="session" hidden></section>
 
   <section id="detail" class="detail" hidden aria-modal="true" role="dialog">

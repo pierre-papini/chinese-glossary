@@ -8,6 +8,7 @@ import { schedule, gradeDrawing, worst } from "./srs.js";
 import { createWriter, quiz } from "./writer.js";
 import { goBack, navigate } from "./nav.js";
 import { esc, plural, formatSource } from "./ui.js";
+import { accountHTML } from "./sync.js";
 
 const MAX_DRAW_CHARS = 6;
 const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both" };
@@ -118,6 +119,7 @@ export async function renderHome(el) {
         </details>`;
       }).join("")}
     </section>
+    ${accountHTML()}
 
     <div class="start-dock">
       <button type="button" class="button primary block-btn" data-start${n ? "" : " disabled"}>

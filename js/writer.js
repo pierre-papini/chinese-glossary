@@ -8,8 +8,15 @@ export function boxSize() {
   return Math.min(320, Math.floor(window.innerWidth - 48), Math.floor(window.innerHeight * 0.42));
 }
 
+// "#ddd5ca" -> "rgba(221,213,202,0.5)": a fainter outline for the copy-3-times practice.
+function fade(hex, alpha) {
+  const m = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})` : hex;
+}
+
 // Draws a 田字格 (practice grid) box into `el` and puts a writer in it.
-export function createWriter(el, char, { outline = true, show = true } = {}) {
+// faint: a lighter outline (needs outline: true).
+export function createWriter(el, char, { outline = true, show = true, faint = false } = {}) {
   const size = boxSize();
   el.innerHTML = "";
   el.classList.add("grid-box");
@@ -21,7 +28,7 @@ export function createWriter(el, char, { outline = true, show = true } = {}) {
     showOutline: outline,
     showCharacter: show,
     strokeColor: css("--text"),
-    outlineColor: css("--outline"),
+    outlineColor: faint ? fade(css("--outline"), 0.5) : css("--outline"),
     drawingColor: css("--accent"),
     highlightColor: css("--hint"),
     radicalColor: null,

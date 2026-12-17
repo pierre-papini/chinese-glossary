@@ -67,6 +67,76 @@
       tests.push(["answer", `${typed} → ${hz}`, () => got === want, `${got} (want ${want})`]);
     }
 
+    // ---------- syncing between devices (no network: merge is pure, login uses a fake server) ----------
+    const KEY = "glossary-progress-v1";
+    const savedProgress = localStorage.getItem(KEY);
+    const savedSession = localStorage.getItem("glossary-session-v1");
+    const store = await import("../js/store.js");
+    const sync = await import("../js/sync.js");
+    const rec = (due, t) => ({ added: "2026-12-01", due, interval: 1, ease: 2.5, reps: 1, lapses: 0, history: [], ...(t ? { t } : {}) });
+    const A = { chars: { 你: rec("2026-12-20", 100), 我: rec("2026-12-18", 300) }, vocab: { 1: rec("2026-12-19") },
+      log: { "2026-12-15": { chars: 5 }, "2026-12-16": { vocab: 3 } }, daily: { date: "2026-12-16", picks: ["一"] }, later: [], settings: { newPerDay: 5 }, meta: { daily: 500, settings: 50 } };
+    const B = { chars: { 你: rec("2026-12-25", 200), 我: rec("2026-12-30", 100), 他: rec("2026-12-21", 50) }, vocab: { 1: rec("2026-12-22", 10), 2: rec("2026-12-23", 10) },
+      log: { "2026-12-15": { chars: 3, charReviews: 2 } }, daily: { date: "2026-12-16", picks: ["天"] }, later: ["的"], settings: { newPerDay: 8 }, meta: { daily: 400, settings: 60 } };
+    const M = sync.merge(A, B);
+    const syncChecks = [
+      ["merge: records from both devices kept", () => ["你", "我", "他"].every((c) => M.chars[c]) && M.vocab[2]],
+      ["merge: newer change wins (你 from B, 我 from A)", () => M.chars["你"].due === "2026-12-25" && M.chars["我"].due === "2026-12-18"],
+      ["merge: a stamped change beats an old unstamped one", () => M.vocab[1].due === "2026-12-22"],
+      ["merge: daily counts take the larger number", () => M.log["2026-12-15"].chars === 5 && M.log["2026-12-15"].charReviews === 2 && M.log["2026-12-16"].vocab === 3],
+      ["merge: today's picks and settings follow the newer change", () => M.daily.picks[0] === "一" && M.settings.newPerDay === 8],
+      ["merge: merging again changes nothing", () => JSON.stringify(sync.merge(M, B)) === JSON.stringify(M) && JSON.stringify(sync.merge(B, M).chars) === JSON.stringify(M.chars)],
+    ];
+    // Change stamps: saving stamps only the record that changed.
+    const p = store.progress();
+    p.vocab[999999] = rec("2026-12-31");
+    store.save();
+    const t1 = p.vocab[999999].t;
+    const otherBefore = JSON.stringify(Object.entries(p.vocab).filter(([k]) => k !== "999999"));
+    await new Promise((r) => setTimeout(r, 5));
+    store.save();
+    const kept = p.vocab[999999].t === t1 && JSON.stringify(Object.entries(p.vocab).filter(([k]) => k !== "999999")) === otherBefore;
+    p.vocab[999999].due = "2027-01-05";
+    await new Promise((r) => setTimeout(r, 5));
+    store.save();
+    const restamped = p.vocab[999999].t > t1;
+    syncChecks.push(["stamp: a changed record gets a time", () => typeof t1 === "number" && t1 > 0]);
+    syncChecks.push(["stamp: saving again without changes keeps it", () => kept]);
+    syncChecks.push(["stamp: changing it again gives a newer time", () => restamped]);
+    delete p.vocab[999999];
+
+    // Login against a fake server.
+    const realFetch = window.fetch;
+    const fake = (signIn, signUp) => async (url) => {
+      const body = String(url).includes(":signInWithPassword") ? signIn : String(url).includes(":signUp") ? signUp : { error: { message: "UNEXPECTED" } };
+      return new Response(JSON.stringify(body), { status: body.error ? 400 : 200 });
+    };
+    const ok = { localId: "u1", idToken: "x", refreshToken: "y", expiresIn: "3600" };
+    const bad = (m) => ({ error: { message: m } });
+    await sync.allowForTests("tester");
+    const tryLogin = async (name, pw, signIn, signUp) => {
+      window.fetch = fake(signIn, signUp);
+      try { return JSON.stringify(await sync.login(name, pw)); } catch (e) { return e.message; } finally { window.fetch = realFetch; }
+    };
+    const logins = [
+      ["login: existing account", await tryLogin("tester", "pw1234", ok, bad("X")), '{"created":false}'],
+      ["login: first login creates the account", await tryLogin("Tester ", "pw1234", bad("INVALID_LOGIN_CREDENTIALS"), ok), '{"created":true}'],
+      ["login: wrong password", await tryLogin("tester", "nope12", bad("INVALID_LOGIN_CREDENTIALS"), bad("EMAIL_EXISTS")), "Wrong password."],
+      ["login: other usernames refused", await tryLogin("bob", "pw1234", ok, ok), "There's no account with that username."],
+      ["login: short first password refused", await tryLogin("tester", "abc", bad("INVALID_LOGIN_CREDENTIALS"), bad("WEAK_PASSWORD : Password should be at least 6 characters")), "Choose a password of at least 6 characters."],
+    ];
+    sync.logout();
+    for (const [name, got, want] of logins) syncChecks.push([name, () => got === want, `${got}`]);
+
+    // Put this browser back exactly as it was.
+    if (savedProgress === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, savedProgress);
+    if (savedSession !== null) localStorage.setItem("glossary-session-v1", savedSession);
+    for (const [name, check, note] of syncChecks) {
+      let ok2 = false;
+      try { ok2 = Boolean(check()); } catch { ok2 = false; }
+      tests.push(["answer", name, () => ok2, ok2 ? "ok" : `failed${note ? `: ${note}` : ""}`]);
+    }
+
     let failed = 0;
     const out = document.getElementById("out");
     for (const [mode, q, check, note] of tests) {

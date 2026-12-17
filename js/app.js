@@ -10,12 +10,14 @@
 //   #/learn/today          today's new characters
 //   #/learn/review         character reviews
 //   #/learn/char/<汉字>    learn / practise one character
+//   #/learn/practice/<m>   practise learned characters: fade | draw | read | paper
 //   #/practice/go          practice session (uses the saved selection)
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
 import * as glossary from "./glossary.js";
 import * as characters from "./characters.js";
 import * as practice from "./practice.js";
+import * as sync from "./sync.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -70,7 +72,7 @@ function route() {
   }
   detail.hidden = true;
 
-  m = h.match(/^#\/learn\/(today|review|char\/.+)$/);
+  m = h.match(/^#\/learn\/(today|review|char\/.+|practice\/(?:fade|draw|read|paper))$/);
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
 
@@ -90,6 +92,58 @@ document.addEventListener("click", (ev) => {
 });
 
 $("#back").addEventListener("click", () => goBack("#/"));
+
+// ---------- login + sync ----------
+
+const loginEl = $("#login");
+const loginMsg = $("#login-msg");
+
+function showLogin() {
+  loginEl.hidden = false;
+  document.body.classList.add("locked");
+  loginMsg.textContent = "";
+  loginMsg.className = "login-msg";
+  setTimeout(() => $("#login-pass").focus(), 50);
+}
+
+$("#login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = $("#login-go");
+  btn.disabled = true;
+  loginMsg.className = "login-msg";
+  loginMsg.textContent = "Logging in…";
+  try {
+    const { created } = await sync.login($("#login-user").value, $("#login-pass").value);
+    loginMsg.className = "login-msg ok";
+    loginMsg.textContent = created ? "Account ready: that's your password from now on. Syncing…" : "Welcome back! Syncing…";
+    $("#login-pass").value = "";
+    await sync.sync();
+    loginEl.hidden = true;
+    route();
+  } catch (err) {
+    loginMsg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Account line: "Sync now" and "Log out" (asks for a second tap, no pop-up).
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-act]");
+  if (!b) return;
+  if (b.dataset.act === "sync-now") sync.sync();
+  if (b.dataset.act === "logout") {
+    if (b.dataset.confirm) { sync.sync().finally(() => { sync.logout(); showLogin(); }); return; }
+    b.dataset.confirm = "1";
+    b.textContent = "Tap again to log out";
+    setTimeout(() => { delete b.dataset.confirm; b.textContent = "Log out"; }, 4000);
+  }
+});
+
+// Something arrived from another device: redraw the tab you're on (sessions in
+// progress are left alone).
+window.addEventListener("progress-merged", () => { if (session.hidden && detail.hidden && loginEl.hidden) route(); });
+window.addEventListener("logged-out", showLogin);
 window.addEventListener("popstate", route);
 window.addEventListener("hashchange", route);
 document.addEventListener("keydown", (ev) => {
@@ -107,7 +161,11 @@ try {
 }
 if (!history.state) history.replaceState({ depth: 0 }, "", location.hash || "#/");
 route();
-if (currentTab === "glossary" && detail.hidden && session.hidden) glossary.focusSearch();
+if (!sync.session()) showLogin();
+else {
+  sync.syncSoon(0);
+  if (currentTab === "glossary" && detail.hidden && session.hidden) glossary.focusSearch();
+}
 // In the background, so the other tabs open instantly. A character page opened
 // before it finished gets re-rendered with its learning status.
 cd.loadCharacters().then(() => { if (/^#\/char\//.test(location.hash)) route(); });

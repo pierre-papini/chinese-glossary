@@ -6,6 +6,11 @@
 //   daily      = today's new characters, fixed for the day
 //   later      = characters you swapped out (moved to the back of the queue)
 //   log[date]  = what you did each day (for streaks and stats)
+//   meta       = when daily / later / settings last changed (ms), for syncing
+//
+// Every chars/vocab record also carries t = when it last changed (ms), stamped
+// automatically by save(). Sync (js/sync.js) uses these to merge devices:
+// the newer version of each record wins.
 
 const KEY = "glossary-progress-v1";
 
@@ -17,7 +22,10 @@ const blank = () => ({
   later: [],
   log: {},
   settings: { newPerDay: 5, answer: "pinyin", sets: null, vocabGoal: 20 },
+  meta: {},
 });
+
+export const SECTIONS = ["daily", "later", "settings"];
 
 let state = read();
 
@@ -31,8 +39,52 @@ function read() {
 
 export const progress = () => state;
 
-export function save() {
+// ---------- change stamps ----------
+
+const recordJSON = (r) => JSON.stringify({ ...r, t: undefined });
+
+function snapshot(s) {
+  const m = new Map();
+  for (const sec of ["chars", "vocab"]) for (const [k, r] of Object.entries(s[sec])) m.set(`${sec}:${k}`, recordJSON(r));
+  for (const sec of SECTIONS) m.set(sec, JSON.stringify(s[sec]));
+  return m;
+}
+let snap = snapshot(state);
+
+function stamp() {
+  const now = Date.now();
+  for (const sec of ["chars", "vocab"]) {
+    for (const [k, r] of Object.entries(state[sec])) {
+      if (snap.get(`${sec}:${k}`) !== recordJSON(r)) r.t = now;
+    }
+  }
+  state.meta ??= {};
+  for (const sec of SECTIONS) if (snap.get(sec) !== JSON.stringify(state[sec])) state.meta[sec] = now;
+  snap = snapshot(state);
+}
+
+const listeners = new Set();
+export const onSave = (fn) => listeners.add(fn);
+
+function write() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+export function save() {
+  stamp();
+  write();
+  for (const fn of listeners) fn();
+}
+
+// Replace everything (after merging with another device). No new stamps: the
+// merged records keep the times they already had.
+// The object is updated in place, so code holding progress() keeps working.
+export function replaceState(next) {
+  const merged = { ...blank(), ...next, settings: { ...blank().settings, ...next.settings } };
+  for (const k of Object.keys(state)) delete state[k];
+  Object.assign(state, merged);
+  snap = snapshot(state);
+  write();
 }
 
 // ---------- dates (local time, YYYY-MM-DD) ----------
