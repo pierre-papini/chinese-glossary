@@ -866,3 +866,37 @@ label.button input { position: absolute; inset: 0; width: 100%; height: 100%; op
   background: var(--surface); color: var(--text); font-size: 15px; text-decoration: none;
 }
 .backup-nudge b { color: var(--accent); }
+
+/* ---------- write freely ---------- */
+.free-box { position: relative; width: min(520px, 100%, 58vh); aspect-ratio: 1; margin: 12px auto 0; }
+.free-box canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.free-box svg { display: block; width: 100%; height: 100%; }
+.pen-line { min-height: 1.5em; margin: 8px 0 0; text-align: center; }
+.free-tools { grid-template-columns: 1fr 1fr 1.4fr; }
+.free-stars { margin: 6px 0 0; text-align: center; font-size: 42px; line-height: 1.1; letter-spacing: 4px; color: var(--hint); }
+.free-stars span { color: var(--outline); }
+.overlay { overflow: hidden; }
+.model path { fill: var(--outline); }
+.model path.hit { fill: var(--hint); }
+.yours polyline { fill: none; stroke: var(--text); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.yours polyline.hit { stroke: var(--accent); }
+.free-key { display: flex; justify-content: center; align-items: center; gap: 5px; margin: 8px 0 12px; font-size: 13px; }
+.free-key i { width: 14px; height: 5px; border-radius: 3px; margin-left: 8px; }
+.k-yours { background: var(--text); } .k-model { background: var(--outline); } .k-hit { background: linear-gradient(90deg, var(--accent) 50%, var(--hint) 50%); }
+.tips-list { display: grid; gap: 8px; }
+.tip {
+  display: flex; gap: 10px; align-items: baseline; width: 100%; min-height: 48px; padding: 12px 14px; text-align: left;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.tip.on { border-color: var(--accent); background: var(--accent-soft); }
+.scores { display: grid; gap: 8px; margin: 16px 2px 0; }
+.score { display: grid; grid-template-columns: 70px 1fr 84px; gap: 10px; align-items: center; font-size: 15px; }
+.score-track { height: 8px; border-radius: 99px; background: var(--seg-bg); overflow: hidden; }
+.score-track span { display: block; height: 100%; border-radius: 99px; background: var(--good); }
+.flag-area { margin-top: 18px; text-align: center; font-size: 15px; }
+.linkish { border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; min-height: 44px; }
+.flag-form { display: flex; gap: 8px; }
+.flag-form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.flags-link { margin-top: 10px; }
+.flag-item { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
+.flag-pic { width: 110px; height: 110px; }

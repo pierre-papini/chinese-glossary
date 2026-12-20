@@ -21,7 +21,7 @@ const counts = (p) => `${plural(Object.keys(p.chars).length, "character")} learn
 
 // ---------- the file ----------
 
-export const makeBackup = (now = new Date()) => JSON.stringify({ app: APP, format: 1, saved: now.toISOString(), progress: progress() });
+export const makeBackup = (now = new Date()) => JSON.stringify({ app: APP, format: 1, saved: now.toISOString(), progress: { ...progress(), flags: undefined } });
 
 const HAN = /^\p{Script=Han}$/u;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -82,9 +82,8 @@ export function readBackup(text) {
 
 // Phone: the share sheet ("Save to Files"). Computer: a normal download.
 // Resolves false if the share sheet was closed without saving.
-async function saveFile() {
-  const name = `glossary-backup-${today()}.json`;
-  const file = new File([makeBackup()], name, { type: "application/json" });
+export async function saveJSON(name, text) {
+  const file = new File([text], name, { type: "application/json" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return true; } catch (err) { if (err.name === "AbortError") return false; }
   }
@@ -148,7 +147,7 @@ export function render(el, message = "") {
   el.querySelector("[data-save]").onclick = async () => {
     const before = p.settings.lastBackup;
     p.settings.lastBackup = today();
-    if (await saveFile()) { save(); render(el, "Backup saved ✓"); } else p.settings.lastBackup = before;
+    if (await saveJSON(`glossary-backup-${today()}.json`, makeBackup())) { save(); render(el, "Backup saved ✓"); } else p.settings.lastBackup = before;
   };
 
   el.querySelector("[data-file]").onchange = async (ev) => {

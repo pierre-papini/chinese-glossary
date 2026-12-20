@@ -7,6 +7,7 @@
 //   later      = characters you swapped out (moved to the back of the queue)
 //   log[date]  = what you did each day (for streaks and stats)
 //   reviews    = Sunday / end-of-month review progress: { week: {id, seen, done}, month: {…} }
+//   flags[id]  = ratings flagged in "Write freely": the drawing, the rating, a note
 //   meta       = when daily / later / settings / reviews last changed (ms), for syncing
 //
 // Every chars/vocab record also carries t = when it last changed (ms), stamped
@@ -26,6 +27,7 @@ const blank = () => ({
   log: {},
   settings: { newPerDay: 5, answer: "pinyin", sets: null, vocabGoal: 20 },
   reviews: {},
+  flags: {},
   meta: {},
 });
 
@@ -98,10 +100,26 @@ export function restoreProgress(next) {
   const epoch = times.reduce((a, b) => Math.max(a, b), 0);
   const copy = JSON.parse(JSON.stringify(next));
   for (const sec of ["chars", "vocab"]) for (const r of Object.values(copy[sec])) r.t = epoch + 1;
+  copy.flags = state.flags ?? {}; // not progress: kept
   copy.meta = { epoch, ...Object.fromEntries(SECTIONS.map((k) => [k, epoch + 1])) };
   replaceState(copy);
   for (const fn of listeners) fn();
 }
+
+// ---------- flagged ratings ----------
+
+export const MAX_FLAGS = 200; // about 2 KB each: stays well under the sync limit
+
+// A new flag, or (with its id) changes to one. Returns the id.
+export function addFlag(data, id = `${Date.now()}-${Math.floor(Math.random() * 1e4)}`) {
+  state.flags ??= {};
+  state.flags[id] = { ...state.flags[id], ...data, t: Math.max(Date.now(), (state.flags[id]?.t ?? 0) + 1) };
+  state.flags = newestFlags(state.flags);
+  save();
+  return id;
+}
+
+export const newestFlags = (flags) => Object.fromEntries(Object.entries(flags).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-MAX_FLAGS));
 
 // ---------- dates (local time, YYYY-MM-DD) ----------
 

@@ -10,10 +10,11 @@
 //   #/learn/today          today's new characters
 //   #/learn/review         character reviews
 //   #/learn/char/<汉字>    learn / practise one character
-//   #/learn/practice/<m>   practise learned characters: fade | draw | read | paper
+//   #/learn/practice/<m>   practise learned characters: fade | draw | free | read | paper
 //   #/learn/week           Sunday review (this week's characters)
 //   #/learn/month          end-of-month read-through
 //   #/stats                stats page
+//   #/flags                ratings flagged in "Write freely"
 //   #/backup               save / restore a backup file
 //   #/practice/go          practice session (uses the saved selection)
 import * as data from "./data.js";
@@ -25,6 +26,7 @@ import * as sync from "./sync.js";
 import * as stats from "./stats.js";
 import * as sound from "./sound.js";
 import * as backup from "./backup.js";
+import { renderFlags } from "./freewrite.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -86,10 +88,11 @@ function route(ev) {
   }
   detail.hidden = true;
 
-  m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|read|paper))$/);
+  m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|free|read|paper))$/);
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
   if (h === "#/backup") { openSession(h, (el) => backup.render(el)); return; }
+  if (h === "#/flags") { openSession(h, (el) => renderFlags(el)); return; }
   if (h === "#/stats") { openSession(h, (el) => stats.render(el)); return; }
 
   closeSession();

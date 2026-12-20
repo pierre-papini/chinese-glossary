@@ -1,7 +1,7 @@
 // Characters tab: 5 new characters a day (most-used in your glossary first),
 // learnt in 4 steps (look, watch, trace, draw from memory), plus reviews, plus
-// extra practice of learned characters in 4 modes (copy 3 times, draw from the
-// meaning, read it, paper mode), plus a Sunday review of the week's characters
+// extra practice of learned characters in 5 modes (copy 3 times, draw from the
+// meaning, write freely, read it, paper mode), plus a Sunday review of the week's characters
 // and an end-of-month read-through of everything learned so far.
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
@@ -13,6 +13,7 @@ import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
 import { sayButton, autoplay } from "./sound.js";
 import { reminderHTML } from "./backup.js";
+import { freeStep, flagsLink } from "./freewrite.js";
 
 // ---------- queue logic ----------
 
@@ -134,8 +135,8 @@ export async function renderHome(el) {
       ${learnedCount
         ? `<p class="sub">Your ${plural(learnedCount, "learned character")}, weakest first${learnedCount > PRACTICE_SIZE ? `, ${PRACTICE_SIZE} at a time` : ""}. Extra practice never delays a review; if one goes badly, it comes back tomorrow.</p>
            <div class="modes">${PRACTICE_MODES.map(([m, icon, name, what]) =>
-             `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>`
-        : '<p class="sub">Learn a few characters first, then practise them here in four ways.</p>'}
+             `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>${flagsLink()}`
+        : '<p class="sub">Learn a few characters first, then practise them here in five ways.</p>'}
     </section>
 
     <details class="panel">
@@ -168,6 +169,7 @@ const PRACTICE_SIZE = 10;
 const PRACTICE_MODES = [
   ["fade", "✍️", "Copy it 3 times", "With the outline, a faint outline, then a blank box"],
   ["draw", "🧠", "Draw from the meaning", "See the pinyin and meaning, write the character"],
+  ["free", "🖊️", "Write freely", "Write the whole character, then get stars and tips"],
   ["read", "👀", "Read it", "See the character, pick its pinyin and meaning"],
   ["paper", "📝", "Paper mode", "Write it on paper or a whiteboard, then check yourself"],
 ];
@@ -350,7 +352,7 @@ function next(s) {
   if (s.i >= s.queue.length) return summary(s);
   const c = s.queue[s.i];
   if (s.mode === "review") return reviewStep(s, c);
-  if (s.mode === "practice") return { fade: fadeStep, draw: drawStep, read: readStep, paper: paperStep }[s.pmode](s, c);
+  if (s.mode === "practice") return { fade: fadeStep, draw: drawStep, free: writeStep, read: readStep, paper: paperStep }[s.pmode](s, c);
   if (s.mode === "week") return drawStep(s, c);
   if (s.mode === "month") return readStep(s, c);
   // Practising a character you already know doesn't change its schedule.
@@ -696,6 +698,12 @@ function paperStep(s, c) {
   };
 }
 
+// Practice 5: write freely, get a rating (js/freewrite.js). Doesn't touch the reviews.
+function writeStep(s, c) {
+  freeStep(body(s), c, { prompt: promptHTML(c), nextLabel: nextLabel(s), onNext: (stars) => advance(s, c, stars) });
+  autoplay(body(s));
+}
+
 function summary(s) {
   if ((s.mode === "week" || s.mode === "month") && s.periodId) {
     const p = progress();
@@ -707,7 +715,7 @@ function summary(s) {
   body(s).innerHTML = `<div class="empty">
       <div class="big" lang="zh-Hans">完成</div>
       <h2>Done! <span class="sub">完成 wánchéng</span></h2>
-      <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item"><span lang="zh-Hans">${c}</span>${emoji[g]}</span>`).join("")}</div>
+      <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item"><span lang="zh-Hans">${c}</span>${emoji[g] ?? `${g}★`}</span>`).join("")}</div>
       <p>${s.mode === "review" ? "Reviews done." : s.mode === "practice" ? `${plural(s.results.length, "character")} practised.` : s.mode === "week" ? "Sunday review done. See you next week!" : s.mode === "month" ? "Month reviewed. 一个月了 yí ge yuè le!" : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
       <button type="button" class="button primary" data-act="close2">Back to Characters</button>
     </div>`;

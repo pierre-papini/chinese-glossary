@@ -183,6 +183,26 @@
       return o.length === 4 && o.includes(e) && new Set(o.map((x) => x.pinyin_plain)).size === 4 && o.every((x) => x === e || !x._senses.some((y) => e._senses.includes(y)));
     })]);
 
+    // Rating free writing: the model's own strokes, with one known change each.
+    const { rate, modelStrokes } = await import("../js/rate.js");
+    const { chars } = await (await fetch("../data/characters.json")).json();
+    const small = (st) => st.map((x) => x.map(([a, b]) => [0.2 + a * 0.5, 0.3 + b * 0.5]));
+    const everyChar = (make, ok, min = 1) => Object.values(chars).filter((c) => c.medians.length >= min).filter((c) => !ok(rate(make(modelStrokes(c)), c))).length;
+    const says = (c, st, re) => { const r = rate(st, chars[c]); return re.test(r.tips.map((x) => x.text).join(" ")) ? r.stars : 0; };
+    const hao = modelStrokes(chars["好"]), tian = modelStrokes(chars["天"]);
+    syncChecks.push(["rating: a perfect copy of any character gets 5 stars, also when small and off-centre", () => everyChar((x) => x, (r) => r.stars === 5) === 0 && everyChar(small, (r) => r.stars === 5) === 0]);
+    syncChecks.push(["rating: a missing stroke is named, 3 stars at most", () => { const k = says("好", hao.filter((_, i) => i !== 2), /Stroke 3 is missing/); return k > 0 && k <= 3; }]);
+    syncChecks.push(["rating: an extra stroke is noticed", () => { const k = says("好", [...hao, [[0.1, 0.1], [0.25, 0.2]]], /one stroke too many/); return k > 0 && k <= 3; }]);
+    syncChecks.push(["rating: joined strokes aren't called missing", () => says("天", [tian[0], [...tian[1], ...tian[2]], tian[3]], /Strokes 2 and 3 are joined/) === 4]);
+    syncChecks.push(["rating: a lifted pencil is noticed", () => says("天", [tian[0], tian[1], tian[2].slice(0, 5), tian[2].slice(4), tian[3]], /Stroke 3 is one movement/) === 4]);
+    syncChecks.push(["rating: a backwards stroke and a wrong order are named", () => says("天", [[...tian[0]].reverse(), ...tian.slice(1)], /Stroke 1 goes the other way: left to right/) === 4
+      && says("天", [tian[1], tian[0], tian[2], tian[3]], /Stroke order: stroke 1 comes before stroke 2/) === 4]);
+    syncChecks.push(["rating: another character is recognised as wrong", () => rate(modelStrokes(chars["我"]), chars["好"]).wrong && rate(modelStrokes(chars["一"]), chars["天"]).wrong]);
+    syncChecks.push(["rating: too wide, and a part too far away", () => says("天", tian.map((x) => x.map(([a, b]) => [a, 0.3 + b * 0.5])), /too wide/) > 0
+      && says("好", hao.map((x, i) => x.map(([a, b]) => [i < 3 ? a * 0.8 - 0.1 : a * 0.8 + 0.2, b])), /女 is too far from the rest/) > 0]);
+    const f1 = { flags: { "1-a": { c: "好", t: 5 } } }, f2 = { flags: { "2-b": { c: "天", t: 6 }, "1-a": { c: "好", note: "!", t: 7 } } };
+    syncChecks.push(["flags: kept from both devices, the newest note wins, not in backups", () => { const m = sync.merge(f1, f2); return Object.keys(m.flags).length === 2 && m.flags["1-a"].note === "!" && !/flags/.test(file); }]);
+
     // Put this browser back exactly as it was.
     if (savedProgress === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, savedProgress);
     if (savedSession !== null) localStorage.setItem("glossary-session-v1", savedSession);

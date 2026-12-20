@@ -6,8 +6,8 @@
 //   There's no sign-up screen: the first login for an allowed username creates
 //   the account with the password typed then. Only allowed usernames work; they're
 //   listed as SHA-256 hashes so the public code doesn't spell out anyone's name.
-// - Data: Firestore, three documents per user (users/<uid>/state/chars, vocab,
-//   rest), each holding JSON text, so no single document gets near the 1 MB limit.
+// - Data: Firestore, four documents per user (users/<uid>/state/chars, vocab,
+//   flags, rest), each holding JSON text, so no single document gets near the 1 MB limit.
 // - Merging: per record, the newer change wins (see store.js stamps); daily log
 //   counts take the larger number. Works offline: changes are kept on the device
 //   and sent the next time there's signal.
@@ -16,7 +16,7 @@
 // - Security: Firestore rules (in the Firebase console, copy in the private
 //   source repo) only let the one allowed account read or write users/<its own uid>.
 //   The API key below is meant to be public; the rules are what protect the data.
-import { progress, replaceState, onSave, today, SECTIONS } from "./store.js";
+import { progress, replaceState, onSave, today, newestFlags, SECTIONS } from "./store.js";
 
 const API_KEY = "AIzaSyClaFJe5NAQhTr9f9kzXpTlN4IBd9NVADM";
 const PROJECT = "chinese-glossary";
@@ -121,6 +121,7 @@ async function idToken() {
 const PARTS = {
   chars: (s) => ({ chars: s.chars }),
   vocab: (s) => ({ vocab: s.vocab }),
+  flags: (s) => ({ flags: s.flags ?? {} }),
   rest: (s) => ({ log: s.log, meta: s.meta, ...Object.fromEntries(SECTIONS.map((k) => [k, s[k]])) }),
 };
 
@@ -186,14 +187,15 @@ export function merge(local, remote) {
   const re = remote.meta?.epoch ?? 0;
   if (le < re) local = since(local, re);
   else if (re < le) remote = since(remote, le);
-  const out = { ...local, chars: {}, vocab: {}, log: {}, meta: { ...(local.meta ?? {}) } };
-  for (const sec of ["chars", "vocab"]) {
+  const out = { ...local, chars: {}, vocab: {}, flags: {}, log: {}, meta: { ...(local.meta ?? {}) } };
+  for (const sec of ["chars", "vocab", "flags"]) {
     const a = local[sec] ?? {};
     const b = remote[sec] ?? {};
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       out[sec][k] = !a[k] ? b[k] : !b[k] ? a[k] : t(b[k]) > t(a[k]) ? b[k] : a[k];
     }
   }
+  out.flags = newestFlags(out.flags);
   for (const day of new Set([...Object.keys(local.log ?? {}), ...Object.keys(remote.log ?? {})])) {
     const a = local.log?.[day] ?? {};
     const b = remote.log?.[day] ?? {};
