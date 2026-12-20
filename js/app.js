@@ -14,6 +14,7 @@
 //   #/learn/week           Sunday review (this week's characters)
 //   #/learn/month          end-of-month read-through
 //   #/stats                stats page
+//   #/backup               save / restore a backup file
 //   #/practice/go          practice session (uses the saved selection)
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
@@ -22,6 +23,8 @@ import * as characters from "./characters.js";
 import * as practice from "./practice.js";
 import * as sync from "./sync.js";
 import * as stats from "./stats.js";
+import * as sound from "./sound.js";
+import * as backup from "./backup.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -64,6 +67,7 @@ function closeSession() {
 }
 
 function route() {
+  sound.stop();
   const h = location.hash || "#/";
   let m = h.match(/^#\/(entry|char)\/(.+)$/);
   if (m) {
@@ -79,6 +83,7 @@ function route() {
   m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|read|paper))$/);
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
+  if (h === "#/backup") { openSession(h, (el) => backup.render(el)); return; }
   if (h === "#/stats") { openSession(h, (el) => stats.render(el)); return; }
 
   closeSession();
@@ -87,6 +92,15 @@ function route() {
 }
 
 setRouter(route);
+
+// 🔊 buttons. First in line (capture), so tapping one never opens the card around it.
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-say]");
+  if (!b) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  sound.speak(b.dataset.say, { button: b, rate: Number(b.dataset.rate) || undefined });
+}, true);
 
 // Internal links: push history (tabs replace, so the tab bar doesn't pile up history).
 document.addEventListener("click", (ev) => {

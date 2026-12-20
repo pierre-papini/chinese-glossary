@@ -2,13 +2,14 @@
 // opens from the cache instantly and refreshes the cache in the background
 // ("stale-while-revalidate"), so new flashcards show up on the next launch.
 // Bump VERSION only if you add or rename files in SHELL.
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = `glossary-${VERSION}`;
 const SHELL = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
+  "js/backup.js",
   "js/data.js",
   "js/chardata.js",
   "js/characters.js",
@@ -16,6 +17,7 @@ const SHELL = [
   "js/nav.js",
   "js/pinyin.js",
   "js/practice.js",
+  "js/sound.js",
   "js/srs.js",
   "js/stats.js",
   "js/store.js",

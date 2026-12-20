@@ -7,6 +7,8 @@
 //
 // check(answer, entry) -> { result: "right" | "tones" | "wrong", ... }
 //   "tones" = the right syllables with missing or wrong tones.
+// { heard: true } (listening) also accepts 3rd tones typed the way they sound:
+//   nǐ hǎo is said ní hǎo, so ni2hao3 is right too.
 
 const MARKS = { "\u0304": 1, "\u0301": 2, "\u030C": 3, "\u0302": 3, "\u0306": 3, "\u0300": 4 };
 const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g;
@@ -46,11 +48,12 @@ function syllableStarts(syllables) {
 // tone, but the dictionary tone is fine too.
 const SANDHI = { "一": [1, 2, 4], "不": [2, 4] };
 
-function tonesMatch(expected, given, hanziChars) {
+function tonesMatch(expected, given, hanziChars, heard) {
   if (expected.length !== given.length) return false;
   return expected.every((e, i) => {
     const g = given[i];
     if (e === g || e === 5) return true; // a neutral tone may be typed with its full tone
+    if (heard && e === 3 && g === 2 && expected[i + 1] === 3) return true;
     const allowed = SANDHI[hanziChars?.[i]];
     return Boolean(allowed && allowed.includes(e) && allowed.includes(g));
   });
@@ -68,7 +71,7 @@ function alternatives(entry) {
   });
 }
 
-function compare(answer, alt) {
+function compare(answer, alt, heard) {
   if (answer.plain !== alt.plain) return "wrong";
   if (!answer.hasTones) return "tones";
   if (alt.syllables) {
@@ -77,18 +80,18 @@ function compare(answer, alt) {
     const noEr = alt.hanzi.filter((c, i) => !(c === "儿" && i > 0));
     const hz = alt.hanzi.length === alt.syllables.length ? alt.hanzi
       : noEr.length === alt.syllables.length ? noEr : null;
-    return tonesMatch(tonesBySyllable(alt.marks, starts), tonesBySyllable(answer.marks, starts), hz) ? "right" : "tones";
+    return tonesMatch(tonesBySyllable(alt.marks, starts), tonesBySyllable(answer.marks, starts), hz, heard) ? "right" : "tones";
   }
   // No syllable split available: compare the sequence of non-neutral tones.
   const seq = (m) => m.map((x) => x.tone).filter((t) => t !== 5).join("");
   return seq(answer.marks) === seq(alt.marks) ? "right" : "tones";
 }
 
-export function check(text, entry) {
+export function check(text, entry, { heard = false } = {}) {
   const answer = parse(text);
   let best = "wrong";
   for (const alt of alternatives(entry)) {
-    const r = compare(answer, alt);
+    const r = compare(answer, alt, heard);
     if (r === "right") return { result: "right" };
     if (r === "tones") best = "tones";
   }

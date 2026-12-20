@@ -38,6 +38,8 @@
       ["pinyin", "dianr", (r) => has(r, "一点儿", "有点儿", "你慢点儿")],
       ["pinyin", "shi", (r) => has(r, "是", "十")],
       ["pinyin", "jin", (r) => has(r, "近", "进", "斤")],
+      ["pinyin", "gao", (r) => has(r, "蛋糕")],
+      ["pinyin", "neng", (r) => has(r, "可能")],
       ["meaning", "citta", (r) => pos(r, "城市") !== -1],
       ["meaning", "hotel", (r) => has(r, "酒店", "宾馆")],
       ["meaning", "ora", (r) => pos(r, "现在") < 4 && pos(r, "小时") < 4 && pos(r, "现在") !== -1 && pos(r, "小时") !== -1],
@@ -127,6 +129,59 @@
     ];
     sync.logout();
     for (const [name, got, want] of logins) syncChecks.push([name, () => got === want, `${got}`]);
+
+    // Restoring a backup: wins over the other device, except for what that device did later.
+    const R = { ...A, chars: { 你: rec("2026-12-10", 1001) }, vocab: {}, log: { "2026-12-14": { chars: 1 } }, meta: { epoch: 1000, daily: 1001, settings: 1001 } };
+    const O = { ...B, chars: { ...B.chars, 好: rec("2026-12-28", 1500) }, log: { "1960-01-01": { chars: 9 } }, meta: { daily: 400, settings: 60 } };
+    const both = [sync.merge(R, O), sync.merge(O, R)];
+    syncChecks.push(["restore: older progress on the other device is dropped, later changes kept", () => both.every((m) =>
+      Object.keys(m.chars).sort().join("") === ["你", "好"].sort().join("") && m.chars["你"].due === "2026-12-10" && !Object.keys(m.vocab).length)]);
+    syncChecks.push(["restore: settings, day log and the restore time follow", () => both.every((m) => m.settings.newPerDay === 5 && !m.log["1960-01-01"] && m.log["2026-12-14"] && m.meta.epoch === 1000)]);
+    syncChecks.push(["restore: merging again changes nothing", () => JSON.stringify(sync.merge(both[0], O)) === JSON.stringify(both[0])]);
+
+    const backup = await import("../js/backup.js");
+    const start = JSON.parse(JSON.stringify(store.progress()));
+    store.replaceState({ ...start, chars: { 你: rec("2026-12-20", 5) }, vocab: { 1: rec("2026-12-19", 5) }, settings: { ...start.settings, answer: "both" } });
+    const file = backup.makeBackup();
+    const cloud = JSON.parse(JSON.stringify(store.progress()));
+    store.progress().chars["错"] = rec("2026-12-21");
+    delete store.progress().vocab[1];
+    store.save();
+    const damaged = JSON.parse(JSON.stringify(store.progress()));
+    store.restoreProgress(backup.readBackup(file).progress);
+    const back = JSON.parse(JSON.stringify(store.progress()));
+    const synced = sync.merge(damaged, back);
+    syncChecks.push(["backup: save, then restore brings everything back", () => Object.keys(back.chars).join() === "你" && back.vocab[1].due === "2026-12-19" && back.settings.answer === "both"]);
+    syncChecks.push(["backup: another device with the mistake is fixed by syncing", () => Object.keys(synced.chars).join() === "你" && Boolean(synced.vocab[1])]);
+    store.progress().chars["好"] = rec("2026-12-30");
+    store.save();
+    syncChecks.push(["backup: progress after a restore still syncs", () => store.progress().chars["好"].t > back.meta.epoch + 1 && Boolean(sync.merge(back, store.progress()).chars["好"])]);
+    syncChecks.push(["backup: no login in the file", () => !/token|password|session/i.test(file)]);
+    const refuses = (text) => { try { backup.readBackup(text); return false; } catch { return true; } };
+    const tweak = (fn) => { const b = JSON.parse(file); fn(b); return JSON.stringify(b); };
+    syncChecks.push(["backup: other, damaged and newer files are refused", () => refuses("hello") && refuses("[]") && refuses('{"a":1}')
+      && refuses(tweak((b) => { b.format = 2; })) && refuses(tweak((b) => { b.progress.chars["你"].due = "soon"; }))
+      && refuses(tweak((b) => { b.progress.chars["<img src=x>"] = b.progress.chars["你"]; }))]);
+    syncChecks.push(["backup: unknown extras are ignored", () => {
+      const r = backup.readBackup(tweak((b) => { b.progress.later = ["<b>", "我"]; b.progress.settings.vocabGoal = "<b>"; b.progress.evil = 1; })).progress;
+      return r.later.join() === "我" && !("vocabGoal" in r.settings) && !("evil" in r);
+    }]);
+
+    // Sound.
+    const sound = await import("../js/sound.js");
+    const practice = await import("../js/practice.js");
+    const v = (name, lang) => ({ name, lang, localService: true });
+    syncChecks.push(["sound: mainland voice chosen, never Cantonese", () => sound.pickVoice([v("Sinji", "zh-HK"), v("Meijia", "zh-TW"), v("Eddy", "zh-CN"), v("Tingting", "zh-CN")]).name === "Tingting"
+      && sound.pickVoice([v("Sinji", "zh-HK"), v("Alice", "it-IT")]) === null]);
+    syncChecks.push(["sound: alternatives and dots are read naturally, patterns are skipped", () => sound.spokenText("星期天/星期日") === "星期天，星期日" && sound.spokenText("今天是……") === "今天是" && sound.spokenText("[国家]+菜") === ""]);
+    syncChecks.push(["sound: every word and phrase has something to say", () => d.allEntries().every((e) => e.hanzi.includes("[") || sound.spokenText(e.hanzi, e.pinyin))]);
+    const nihao = d.allEntries().find((e) => e.hanzi === "你好");
+    syncChecks.push(["listening: ni2hao3 (as it sounds) is right, only when listening", () => py.check("ni2hao3", nihao, { heard: true }).result === "right" && py.check("ni3hao3", nihao, { heard: true }).result === "right"
+      && py.check("ni2hao3", nihao).result === "tones" && py.check("ni4hao3", nihao, { heard: true }).result === "tones"]);
+    syncChecks.push(["listening: 4 choices, none sounding or meaning the same", () => d.allEntries().filter((e) => e.kind !== "pattern" && !e.hanzi.includes("[")).every((e) => {
+      const o = practice.meaningOptions(e, []);
+      return o.length === 4 && o.includes(e) && new Set(o.map((x) => x.pinyin_plain)).size === 4 && o.every((x) => x === e || !x._senses.some((y) => e._senses.includes(y)));
+    })]);
 
     // Put this browser back exactly as it was.
     if (savedProgress === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, savedProgress);

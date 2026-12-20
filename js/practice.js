@@ -1,17 +1,26 @@
 // Practice tab: you see the English + Italian meaning and answer in pinyin,
-// by drawing the hanzi, or both. Sections = your Quizlet sets.
+// by drawing the hanzi, or both. Or you listen: you hear the word and type its
+// pinyin or pick its meaning. Sections = your sets.
+//
+// Listening is extra practice: it never pushes a word's review later and doesn't
+// mark a word as practised; a miss brings its review forward to tomorrow.
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
 import * as py from "./pinyin.js";
-import { progress, save, today, logActivity, doneToday, streak } from "./store.js";
+import { progress, save, today, addDays, logActivity, doneToday, streak } from "./store.js";
 import { schedule, gradeDrawing, worst } from "./srs.js";
 import { createWriter, quiz } from "./writer.js";
 import { goBack, navigate } from "./nav.js";
 import { esc, plural, formatSource } from "./ui.js";
 import { accountHTML } from "./sync.js";
+import { sayButton, speak, spokenText, supported } from "./sound.js";
 
 const MAX_DRAW_CHARS = 6;
-const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both" };
+const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both", listen: "Listen 🎧" };
+const LISTEN = { pinyin: "Type the pinyin", meaning: "Pick the meaning" };
+const SLOW = 0.5;
+
+const wordsToday = () => doneToday("vocab") + doneToday("listen");
 
 // ---------- pools ----------
 
@@ -75,7 +84,7 @@ export async function renderHome(el) {
   const sel = st.sets?.length ? st.sets : ["@latest"];
   const n = pool(sel, st.answer).length;
   const goal = st.vocabGoal;
-  const done = doneToday("vocab");
+  const done = wordsToday();
   const drawableCount = data.allEntries().filter((e) => eligible(e) && drawable(e)).length;
   const sets = allSets();
   const folders = [...new Set(sets.map((s) => s.code.split("/")[0]))];
@@ -94,10 +103,14 @@ export async function renderHome(el) {
 
     <section class="panel">
       <h2>Answer with</h2>
-      <div class="seg seg3" role="radiogroup" aria-label="Answer with">
-        ${Object.entries(ANSWERS).map(([k, v]) => `<button type="button" role="radio" data-answer="${k}" aria-checked="${st.answer === k}">${v}</button>`).join("")}
+      <div class="seg seg4" role="radiogroup" aria-label="Answer with">
+        ${Object.entries(ANSWERS).filter(([k]) => k !== "listen" || supported()).map(([k, v]) => `<button type="button" role="radio" data-answer="${k}" aria-checked="${st.answer === k}">${v}</button>`).join("")}
       </div>
-      <p class="sub">${st.answer === "pinyin" ? "Type pinyin with tones: <i>hao3</i>, <i>hǎo</i> or <i>hâo</i>."
+      ${st.answer === "listen" ? `<div class="seg seg2" role="radiogroup" aria-label="When you hear a word">
+        ${Object.entries(LISTEN).map(([k, v]) => `<button type="button" role="radio" data-listen="${k}" aria-checked="${(st.listen ?? "pinyin") === k}">${v}</button>`).join("")}
+      </div>` : ""}
+      <p class="sub">${st.answer === "listen" ? "You hear a word, without seeing it. Extra practice: it never delays a review; if you miss one, it comes back tomorrow."
+        : st.answer === "pinyin" ? "Type pinyin with tones: <i>hao3</i>, <i>hǎo</i> or <i>hâo</i>."
         : `You draw words whose characters you've learned in the Characters tab (${drawableCount} so far).${st.answer === "both" ? " Other words are pinyin only." : ""}`}</p>
     </section>
 
@@ -132,6 +145,8 @@ export async function renderHome(el) {
   el.onclick = (ev) => {
     const a = ev.target.closest("[data-answer]");
     if (a) { st.answer = a.dataset.answer; save(); renderHome(el); return; }
+    const l = ev.target.closest("[data-listen]");
+    if (l) { st.listen = l.dataset.listen; save(); renderHome(el); return; }
     const q = ev.target.closest("[data-quick]");
     if (q) { setSel([q.dataset.quick]); return; }
     if (ev.target.closest("[data-start]")) navigate("#/practice/go");
@@ -158,10 +173,12 @@ function shuffle(a) {
 }
 
 // Due words first (oldest first), then never-seen words, then the rest shuffled.
-function buildQueue(list, recent = []) {
+// Listening: all shuffled (it doesn't change what's due or seen).
+function buildQueue(list, recent = [], listen = false) {
   const p = progress();
   const t = today();
   const avoid = new Set(recent);
+  if (listen) { const all = shuffle([...list]); return [...all.filter((e) => !avoid.has(e.id)), ...all.filter((e) => avoid.has(e.id))]; }
   const due = list.filter((e) => p.vocab[e.id]?.due <= t).sort((a, b) => (p.vocab[a.id].due < p.vocab[b.id].due ? -1 : 1));
   const unseen = list.filter((e) => !p.vocab[e.id]);
   const rest = shuffle(list.filter((e) => p.vocab[e.id] && !(p.vocab[e.id].due <= t)));
@@ -180,7 +197,7 @@ export async function startSession(el) {
   await cd.loadCharacters();
   const st = progress().settings;
   const list = pool(st.sets, st.answer);
-  const s = { el, answer: st.answer, list, queue: buildQueue(list), recent: [], stats: { done: 0, right: 0, tones: 0, wrong: 0 }, sel: st.sets };
+  const s = { el, answer: st.answer, listen: st.listen ?? "pinyin", list, queue: buildQueue(list, [], st.answer === "listen"), recent: [], stats: { done: 0, right: 0, tones: 0, wrong: 0 }, sel: st.sets };
   el.innerHTML = `
     <div class="sess-bar">
       <button type="button" class="icon-btn" data-act="close" aria-label="End practice">✕</button>
@@ -200,16 +217,23 @@ const body = (s) => s.el.querySelector(".sess-body");
 
 function updateBar(s) {
   const goal = progress().settings.vocabGoal;
-  const done = doneToday("vocab");
+  const done = wordsToday();
   s.el.querySelector(".sess-fill").style.width = `${Math.min(100, (100 * done) / goal)}%`;
   s.el.querySelector(".sess-count").textContent = done >= goal ? `${done} ✓ goal` : `${done} / ${goal}`;
 }
 
 function nextCard(s) {
   updateBar(s);
-  if (!s.queue.length) s.queue = buildQueue(s.list, s.recent);
+  if (!s.queue.length) s.queue = buildQueue(s.list, s.recent, s.answer === "listen");
   const e = s.queue.shift();
   s.recent = [...s.recent.slice(-4), e.id];
+  if (s.answer === "listen") {
+    s.card = { e, grades: [], others: [] };
+    listenPrompt(s);
+    if (s.listen === "meaning") meaningPhase(s);
+    else pinyinPhase(s);
+    return;
+  }
   const draw = s.answer !== "pinyin" && drawable(e);
   const card = { e, draw, typePinyin: s.answer !== "hanzi", grades: [], others: lookalikes(e) };
   s.card = card;
@@ -234,6 +258,60 @@ function promptHTML(s) {
 
 const phase = (s) => body(s).querySelector(".phase");
 
+// ---------- listening ----------
+
+function listenPrompt(s) {
+  const { e } = s.card;
+  const text = esc(spokenText(e.hanzi, e.pinyin));
+  body(s).innerHTML = `
+    <div class="prompt listen">
+      <button type="button" class="play" data-say="${text}" aria-label="Play again">🔊</button>
+      <button type="button" class="button slow" data-say="${text}" data-rate="${SLOW}">🐢 Slowly</button>
+      <div class="shape">${e.kind === "phrase" ? "A phrase" : "A word"}. Tap to hear it again.</div>
+    </div>
+    <div class="phase"></div>`;
+  speak(spokenText(e.hanzi, e.pinyin), { button: body(s).querySelector(".play") });
+}
+
+// Three wrong meanings: never a word that sounds the same or means the same.
+export function meaningOptions(e, list) {
+  const senses = new Set(e._senses);
+  const sounds = new Set([e.pinyin_plain]);
+  const out = [];
+  const take = (pool) => {
+    for (const o of shuffle([...pool])) {
+      if (out.length === 3) return;
+      if (o.id === e.id || !eligible(o) || sounds.has(o.pinyin_plain) || o._senses.some((x) => senses.has(x))) continue;
+      sounds.add(o.pinyin_plain);
+      o._senses.forEach((x) => senses.add(x));
+      out.push(o);
+    }
+  };
+  take(list.filter((o) => o.kind === e.kind)); // from the same selection first: harder
+  take(data.allEntries().filter((o) => o.kind === e.kind));
+  return shuffle([e, ...out]);
+}
+
+const firstSense = (text) => text.split(";")[0].trim();
+
+function meaningPhase(s) {
+  const { e } = s.card;
+  const options = meaningOptions(e, s.list);
+  phase(s).innerHTML = `
+    <div class="options">${options.map((o) =>
+      `<button type="button" class="button opt" data-opt="${o.id}"><span>${esc(firstSense(o.english))}</span><span class="sub" lang="it">${esc(firstSense(o.italian))}</span></button>`).join("")}</div>
+    <div class="actions"><button type="button" class="button ghost" data-skip>I don't know</button></div>`;
+  phase(s).onclick = (ev) => {
+    const b = ev.target.closest("[data-opt], [data-skip]");
+    if (!b || s.card.grades.length) return;
+    const picked = options.find((o) => String(o.id) === b.dataset.opt);
+    const ok = picked === e;
+    s.card.grades.push(ok ? "good" : "again");
+    if (picked && !ok) s.card.said = `You picked ${picked.hanzi} ${picked.pinyin}: ${firstSense(picked.english)}.`;
+    finish(s, ok ? "right" : "wrong");
+  };
+}
+
 function pinyinPhase(s) {
   phase(s).innerHTML = `
     <form class="answer-form" autocomplete="off">
@@ -252,7 +330,8 @@ function pinyinPhase(s) {
     ev.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-    const { result } = py.check(text, s.card.e);
+    const { result } = py.check(text, s.card.e, { heard: s.answer === "listen" });
+    if (s.answer === "listen" && result !== "right") s.card.said = `You typed: ${text}`;
     if (result === "wrong") {
       // Right answer to the meaning, but a different word than we wanted?
       const other = s.card.others.find((o) => py.check(text, o).result !== "wrong");
@@ -309,22 +388,29 @@ function finish(s, pinyinResult) {
   const { e, grades, drawn } = s.card;
   const grade = worst(...grades);
   const p = progress();
-  p.vocab[e.id] = schedule(p.vocab[e.id], grade);
+  const listening = s.answer === "listen";
+  if (listening) {
+    const tomorrow = addDays(today(), 1);
+    const r = p.vocab[e.id];
+    if (r && grade === "again" && r.due > tomorrow) p.vocab[e.id] = { ...r, due: tomorrow };
+  } else p.vocab[e.id] = schedule(p.vocab[e.id], grade);
   save();
-  logActivity("vocab");
+  logActivity(listening ? "listen" : "vocab");
   s.stats.done++;
   const ok = grade === "good" || grade === "easy";
   s.stats[ok ? "right" : grade === "hard" ? "tones" : "wrong"]++;
 
-  const headline = pinyinResult === "right" ? "✓ Right!" : pinyinResult === "tones" ? "Right word, check the tones" : pinyinResult === "wrong" ? "✗ Not this time" : ok ? "✓ Well drawn!" : "Drawn, with some help";
+  const headline = pinyinResult === "right" ? "✓ Right!" : pinyinResult === "tones" ? (listening ? "Right sounds, check the tones" : "Right word, check the tones") : pinyinResult === "wrong" ? "✗ Not this time" : ok ? "✓ Well drawn!" : "Drawn, with some help";
   const cls = ok ? "good" : grade === "hard" ? "warn" : "bad";
   const drawNote = drawn ? `<p class="sub">Drawing: ${drawn.hinted ? "needed a hint" : plural(drawn.mistakes, "mistake")}.</p>` : "";
   phase(s).innerHTML = `
     <div class="verdict ${cls}">${headline}</div>
-    <a class="answer-card" href="#/entry/${e.id}">
+    <div class="card-wrap">${sayButton(e.hanzi, e.pinyin)}<a class="answer-card" href="#/entry/${e.id}">
       <span class="hz" lang="zh-Hans">${esc(e.hanzi)}</span>
       <span class="py">${esc(e.pinyin)}</span>
-    </a>
+      ${listening ? `<span class="answer-meaning">${esc(e.english)}<br><span class="sub" lang="it">${esc(e.italian)}</span></span>` : ""}
+    </a></div>
+    ${s.card.said ? `<p class="sub">${esc(s.card.said)}</p>` : ""}
     ${drawNote}
     <div class="actions"><button type="button" class="button primary block-btn" data-next>Next →</button></div>`;
   const nextBtn = phase(s).querySelector("[data-next]");
@@ -338,7 +424,7 @@ function end(s) {
   const { done, right, tones, wrong } = s.stats;
   body(s).innerHTML = `<div class="empty">
     <div class="big" lang="zh-Hans">加油</div>
-    <h2>${plural(done, "word")} practised</h2>
+    <h2>${plural(done, "word")} ${s.answer === "listen" ? "heard" : "practised"}</h2>
     <p>✓ ${right} right · ${tones} tones/slips · ✗ ${wrong} to repeat</p>
     <p class="sub">加油 jiāyóu: keep it up! Words you missed come back sooner.</p>
     <button type="button" class="button primary" data-back>Back to Practice</button>

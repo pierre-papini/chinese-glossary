@@ -12,6 +12,8 @@
 // Every chars/vocab record also carries t = when it last changed (ms), stamped
 // automatically by save(). Sync (js/sync.js) uses these to merge devices:
 // the newer version of each record wins.
+// meta.epoch = when a backup was last restored: anything older, on any device,
+// no longer counts (see restoreProgress and sync.merge).
 
 const KEY = "glossary-progress-v1";
 
@@ -54,7 +56,7 @@ function snapshot(s) {
 let snap = snapshot(state);
 
 function stamp() {
-  const now = Date.now();
+  const now = Math.max(Date.now(), (state.meta?.epoch ?? 0) + 2);
   for (const sec of ["chars", "vocab"]) {
     for (const [k, r] of Object.entries(state[sec])) {
       if (snap.get(`${sec}:${k}`) !== recordJSON(r)) r.t = now;
@@ -87,6 +89,18 @@ export function replaceState(next) {
   Object.assign(state, merged);
   snap = snapshot(state);
   write();
+}
+
+// Restore a backup: replaces everything, and wins over every other device.
+export function restoreProgress(next) {
+  const times = [Date.now(), state.meta?.epoch ?? 0, ...SECTIONS.map((k) => state.meta?.[k] ?? 0)];
+  for (const sec of ["chars", "vocab"]) for (const r of Object.values(state[sec])) times.push(r.t ?? 0);
+  const epoch = times.reduce((a, b) => Math.max(a, b), 0);
+  const copy = JSON.parse(JSON.stringify(next));
+  for (const sec of ["chars", "vocab"]) for (const r of Object.values(copy[sec])) r.t = epoch + 1;
+  copy.meta = { epoch, ...Object.fromEntries(SECTIONS.map((k) => [k, epoch + 1])) };
+  replaceState(copy);
+  for (const fn of listeners) fn();
 }
 
 // ---------- dates (local time, YYYY-MM-DD) ----------

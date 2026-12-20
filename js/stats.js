@@ -6,7 +6,7 @@ import { progress, today, addDays, streak } from "./store.js";
 import { goBack } from "./nav.js";
 import { esc, plural, shortDate } from "./ui.js";
 
-const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words" };
+const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear" };
 const WEEKS = 12;
 
 const dayTotal = (log, day) => Object.values(log[day] ?? {}).reduce((a, n) => a + n, 0);
@@ -102,7 +102,7 @@ export async function render(el) {
       <div class="stats">
         <div class="stat"><b>${sum("chars", weekFrom)}</b><span>new characters</span></div>
         <div class="stat"><b>${sum("charReviews", weekFrom) + sum("charPractice", weekFrom)}</b><span>characters revised</span></div>
-        <div class="stat"><b>${sum("vocab", weekFrom)}</b><span>words practised</span></div>
+        <div class="stat"><b>${sum("vocab", weekFrom) + sum("listen", weekFrom)}</b><span>words practised</span></div>
       </div>
     </section>
 
@@ -138,7 +138,7 @@ export async function render(el) {
       <div class="stats">
         <div class="stat"><b>${vocab.length}</b><span>words seen</span></div>
         <div class="stat"><b>${vocab.filter((r) => r.interval >= 30).length}</b><span>strong</span></div>
-        <div class="stat"><b>${sum("vocab")}</b><span>answers in total</span></div>
+        <div class="stat"><b>${sum("vocab") + sum("listen")}</b><span>answers in total</span></div>
       </div>
     </section>`;
 

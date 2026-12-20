@@ -11,6 +11,8 @@ import { createWriter, quiz, strokeCount } from "./writer.js";
 import { goBack } from "./nav.js";
 import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
+import { sayButton } from "./sound.js";
+import { reminderHTML } from "./backup.js";
 
 // ---------- queue logic ----------
 
@@ -140,6 +142,7 @@ export async function renderHome(el) {
       <summary><h2>All characters</h2><span class="sub">${total}, most used first. Tap one to learn or practise it.</span></summary>
       <div class="all-grid" data-lazy="1"></div>
     </details>
+    ${reminderHTML()}
     ${accountHTML()}`;
 
   el.querySelector("details").addEventListener("toggle", (ev) => {
@@ -366,7 +369,7 @@ const stepDots = (n) => `<div class="steps">${["Look", "Watch", "Trace", "Recall
 
 function meaningLines(c) {
   return cd.readings(c).map((r) => `<div class="reading">
-      <span class="py big-py">${esc(r.pinyin)}</span>
+      <span class="py big-py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</span>
       <div class="m"><span class="lang">EN</span><span>${esc(r.english)}</span></div>
       ${r.italian ? `<div class="m"><span class="lang">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
       ${r.id ? "" : '<div class="sub">(not a word on its own in your cards, so this is the dictionary meaning)</div>'}
@@ -411,7 +414,7 @@ function lookStep(s, c) {
 function watchStep(s, c) {
   const n = strokeCount(c);
   body(s).innerHTML = `${stepDots(1)}
-    <p class="instr">Watch the stroke order. <span class="py">${esc(pinyinShort(c))}</span></p>
+    <p class="instr">Watch the stroke order. <span class="py">${esc(pinyinShort(c))}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
     <div class="writer-wrap"><div class="writer"></div></div>
     <div class="actions row">
       <button type="button" class="button" data-replay>▶ Play again</button>
@@ -536,7 +539,7 @@ function promptHTML(c) {
   const example = data.entriesContaining(c).find((e) => e.hanzi !== c && !e.hanzi.includes("[") && e.hanzi.length <= 6);
   const r = cd.readings(c)[0];
   return `<div class="review-prompt">
-      <span class="py big-py">${esc(r.pinyin)}</span>
+      <span class="py big-py"><span class="the-py">${esc(r.pinyin)}</span> ${sayButton(c, r.pinyin)}</span>
       <div class="m"><span class="lang">EN</span><span>${esc(r.english)}</span></div>
       ${r.italian ? `<div class="m"><span class="lang">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
       ${example ? `<div class="example">as in <span lang="zh-Hans">${esc(example.hanzi.replaceAll(c, "＿"))}</span> <span class="py">${esc(example.pinyin)}</span></div>` : ""}
@@ -567,7 +570,7 @@ async function fadeStep(s, c) {
     { name: "Blank", say: "3 of 3: now in a blank box.", outline: false, faint: false, hint: 3 },
   ];
   body(s).innerHTML = `
-    <p class="instr"><span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span></p>
+    <p class="instr"><span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
     <div class="steps">${rounds.map((r) => `<span>${r.name}</span>`).join("")}</div>
     <div class="writer-wrap"><div class="writer"></div></div>
     <p class="feedback-line" aria-live="polite"></p>

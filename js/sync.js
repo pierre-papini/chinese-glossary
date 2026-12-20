@@ -11,10 +11,12 @@
 // - Merging: per record, the newer change wins (see store.js stamps); daily log
 //   counts take the larger number. Works offline: changes are kept on the device
 //   and sent the next time there's signal.
+// - Restoring a backup is the exception: it replaces everything, on all devices
+//   (meta.epoch, see merge).
 // - Security: Firestore rules (in the Firebase console, copy in the private
 //   source repo) only let the one allowed account read or write users/<its own uid>.
 //   The API key below is meant to be public; the rules are what protect the data.
-import { progress, replaceState, onSave, SECTIONS } from "./store.js";
+import { progress, replaceState, onSave, today, SECTIONS } from "./store.js";
 
 const API_KEY = "AIzaSyClaFJe5NAQhTr9f9kzXpTlN4IBd9NVADM";
 const PROJECT = "chinese-glossary";
@@ -165,7 +167,25 @@ function hash(s) {
 
 const t = (r) => r?.t ?? 0;
 
+// What's left of a device's state after a backup was restored at time `epoch`:
+// only what changed later (for the daily log: that day onwards).
+function since(s, epoch) {
+  const newer = (recs) => Object.fromEntries(Object.entries(recs ?? {}).filter(([, r]) => t(r) > epoch));
+  const day = today(new Date(epoch));
+  return {
+    ...s,
+    chars: newer(s.chars),
+    vocab: newer(s.vocab),
+    log: Object.fromEntries(Object.entries(s.log ?? {}).filter(([d]) => d >= day)),
+    meta: { epoch, ...Object.fromEntries(SECTIONS.filter((k) => (s.meta?.[k] ?? 0) > epoch).map((k) => [k, s.meta[k]])) },
+  };
+}
+
 export function merge(local, remote) {
+  const le = local.meta?.epoch ?? 0;
+  const re = remote.meta?.epoch ?? 0;
+  if (le < re) local = since(local, re);
+  else if (re < le) remote = since(remote, le);
   const out = { ...local, chars: {}, vocab: {}, log: {}, meta: { ...(local.meta ?? {}) } };
   for (const sec of ["chars", "vocab"]) {
     const a = local[sec] ?? {};
@@ -270,7 +290,8 @@ export function accountHTML() {
   if (!sess) return "";
   return `<div class="account">
     <span>Logged in as <b>${sess.username}</b> · <span class="account-status">${statusText()}</span></span>
-    <span><button type="button" class="linkish" data-act="sync-now">Sync now</button>
+    <span><a class="linkish" href="#/backup">Backup</a>
+    · <button type="button" class="linkish" data-act="sync-now">Sync now</button>
     · <button type="button" class="linkish" data-act="logout">Log out</button></span>
   </div>`;
 }

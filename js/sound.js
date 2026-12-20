@@ -1,0 +1,107 @@
+// Spoken Chinese, with the voice built into the device (Web Speech API): free,
+// no files to download, works offline when the voice is on the device.
+//
+// sayButton(hanzi, pinyin) -> a 🔊 button (or "" when there's nothing to say).
+// app.js has one click handler for every [data-say] button.
+//
+// A character with two readings, on its own, is read with its most common one.
+// SAY_AS swaps in an unambiguous character with the right sound (还 huán -> 环).
+// src/check_sound.py finds the ones that need it, using the Mac's voice.
+import { esc } from "./ui.js";
+
+const SAY_AS = {
+  "为 wèi": "位",
+  "还 huán": "环",
+  "个 gè": "各",
+  "长 zhǎng": "掌",
+  "长着 zhǎngzhe": "掌着",
+  "兴 xìng": "姓",
+  "教 jiāo": "交",
+  "炸 zhá": "闸",
+  "漂 piào": "票",
+  "吐 tù": "兔",
+  "什 shén": "神",
+  "便 pián": "骈",
+  "相 xiàng": "向",
+  "舍 shè": "射",
+};
+
+// "a/b" entries, written out as they'd be said.
+const SAY_SLASH = {
+  "打/玩儿游戏": "打游戏，玩儿游戏",
+  "你想吃/喝什么": "你想吃什么，你想喝什么",
+};
+
+export const supported = () => "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
+
+export function spokenText(hanzi, pinyin = "") {
+  if (hanzi.includes("[")) return ""; // grammar pattern with placeholders
+  return SAY_AS[`${hanzi} ${pinyin}`] ?? SAY_SLASH[hanzi] ?? hanzi.replaceAll("/", "，").replace(/…+/g, " ").trim();
+}
+
+export function sayButton(hanzi, pinyin, cls = "") {
+  const text = supported() ? spokenText(hanzi, pinyin) : "";
+  return text ? `<button type="button" class="say ${cls}" data-say="${esc(text)}" aria-label="Listen to ${esc(pinyin || hanzi)}">🔊</button>` : "";
+}
+
+// Mainland Mandarin only, then Taiwan; never zh-HK (that's Cantonese). Apple's
+// novelty voices (Eddy, Flo…) speak Chinese too, but badly.
+const NOVELTY = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+export function pickVoice(voices) {
+  const score = (v) => {
+    const lang = v.lang.replace("_", "-").toLowerCase();
+    const base = /^(zh|cmn)(-hans)?-cn$/.test(lang) ? 100 : /^(zh|cmn)(-hant)?-tw$/.test(lang) ? 50 : 0;
+    if (!base) return 0;
+    return base - (NOVELTY.test(v.name) ? 30 : 0) + (/premium|enhanced|siri/i.test(v.name) ? 10 : 0) + (v.localService ? 5 : 0);
+  };
+  return voices.map((v) => [score(v), v]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+}
+
+const NO_VOICE = "This device has no Chinese voice. On iPhone: Settings → Accessibility → Read & Speak → Voices → Chinese.";
+let current = null; // kept, or some browsers drop the utterance half-way
+
+// Must be called from a tap the first time (browsers block sound otherwise).
+export function speak(text, { rate = 0.85, button = null } = {}) {
+  if (!supported() || !text) return;
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices();
+  const voice = pickVoice(voices);
+  if (voices.length && !voice) { toast(NO_VOICE); return; }
+  if (synth.speaking || synth.pending) synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN";
+  if (voice) u.voice = voice;
+  u.rate = rate;
+  const off = () => button?.classList.remove("on");
+  u.onend = off;
+  u.onerror = (ev) => {
+    off();
+    if (/language-unavailable|voice-unavailable/.test(ev.error)) toast(NO_VOICE);
+  };
+  button?.classList.add("on");
+  current = u;
+  synth.speak(u);
+}
+
+export function stop() {
+  if (supported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel();
+  current = null;
+}
+
+let toastTimer = null;
+function toast(text) {
+  let el = document.querySelector(".toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 7000);
+}
+
+// Voices load in the background; asking early means they're ready at the first tap.
+if (supported()) window.speechSynthesis.getVoices();
