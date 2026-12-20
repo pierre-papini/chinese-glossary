@@ -11,7 +11,7 @@ import { createWriter, quiz, strokeCount } from "./writer.js";
 import { goBack } from "./nav.js";
 import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
-import { sayButton } from "./sound.js";
+import { sayButton, autoplay } from "./sound.js";
 import { reminderHTML } from "./backup.js";
 
 // ---------- queue logic ----------
@@ -408,6 +408,7 @@ function lookStep(s, c) {
   body(s).querySelector("[data-go]").onclick = () => watchStep(s, c);
   body(s).querySelector("[data-known]")?.addEventListener("click", () => recallStep(s, c, { knownTest: true }));
   body(s).scrollTop = 0;
+  autoplay(body(s));
 }
 
 // 2. Watch
@@ -463,11 +464,12 @@ async function traceStep(s, c) {
 async function recallStep(s, c, { knownTest = false } = {}) {
   body(s).innerHTML = `${stepDots(3)}
     <p class="instr">${knownTest ? "Prove it: draw it from memory." : "Now from memory. No outline."}
-      <span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span></p>
+      <span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
     <div class="writer-wrap"><div class="writer"></div></div>
     <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
+  autoplay(body(s));
   const res = await drawFromMemory(s, c);
   const grade = gradeDrawing(res);
 
@@ -555,6 +557,7 @@ async function reviewStep(s, c) {
     <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
+  autoplay(body(s));
   const res = await drawFromMemory(s, c);
   const grade = gradeDrawing(res);
   record(c, grade, "charReviews");
@@ -575,6 +578,7 @@ async function fadeStep(s, c) {
     <div class="writer-wrap"><div class="writer"></div></div>
     <p class="feedback-line" aria-live="polite"></p>
     <div class="result" hidden></div>`;
+  autoplay(body(s));
   const box = body(s).querySelector(".writer");
   const line = body(s).querySelector(".feedback-line");
   const dots = [...body(s).querySelectorAll(".steps span")];
@@ -607,6 +611,7 @@ async function drawStep(s, c) {
     <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
+  autoplay(body(s));
   const grade = gradeDrawing(await drawFromMemory(s, c));
   const note = gradeExtra(s, c, grade);
   showResult(s, `${GRADE_TEXT[grade]} ${note}`, nextLabel(s), () => advance(s, c, grade));
@@ -652,6 +657,7 @@ function readStep(s, c) {
     const grade = ok ? "good" : "again";
     const note = gradeExtra(s, c, grade);
     body(s).querySelector(".read-more").hidden = false;
+    autoplay(body(s).querySelector(".read-more"));
     showResult(s, ok ? `Right! ${note}` : `Not this time: it's ${pinyinShort(c)}. ${note}`, nextLabel(s), () => advance(s, c, grade));
   };
 }
@@ -672,6 +678,7 @@ function paperStep(s, c) {
         <button type="button" class="button primary" data-g="good">✓ Right</button>
       </div>
     </div>`;
+  autoplay(body(s));
   const ans = body(s).querySelector(".paper-answer");
   body(s).querySelector("[data-reveal]").onclick = (ev) => {
     ev.target.hidden = true;

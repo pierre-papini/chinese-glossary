@@ -13,7 +13,7 @@ import { createWriter, quiz } from "./writer.js";
 import { goBack, navigate } from "./nav.js";
 import { esc, plural, formatSource } from "./ui.js";
 import { accountHTML } from "./sync.js";
-import { sayButton, speak, spokenText, supported } from "./sound.js";
+import { sayButton, speak, autoplay, spokenText, supported } from "./sound.js";
 
 const MAX_DRAW_CHARS = 6;
 const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both", listen: "Listen 🎧" };
@@ -416,6 +416,7 @@ function finish(s, pinyinResult) {
   const nextBtn = phase(s).querySelector("[data-next]");
   nextBtn.onclick = () => nextCard(s);
   nextBtn.focus();
+  autoplay(phase(s));
   updateBar(s);
 }
 

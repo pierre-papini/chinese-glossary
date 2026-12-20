@@ -66,9 +66,14 @@ function closeSession() {
   session.innerHTML = "";
 }
 
-function route() {
-  sound.stop();
+let lastHash = null;
+
+// ev: set when called by the browser (back / forward), not by a tap in the app.
+function route(ev) {
   const h = location.hash || "#/";
+  const moved = h !== lastHash; // going back fires two events: only the first counts
+  lastHash = h;
+  if (moved) sound.stop();
   let m = h.match(/^#\/(entry|char)\/(.+)$/);
   if (m) {
     detailBody.innerHTML = m[1] === "entry" ? glossary.entryView(m[2]) : glossary.charView(decodeURIComponent(m[2]));
@@ -76,6 +81,7 @@ function route() {
     detail.scrollTop = 0;
     document.body.classList.add("locked");
     document.activeElement?.blur?.();
+    if (moved && !ev) sound.autoplay(detailBody.querySelector(".hero"));
     return;
   }
   detail.hidden = true;
@@ -91,7 +97,9 @@ function route() {
   showTab(h.startsWith("#/characters") ? "characters" : h.startsWith("#/practice") ? "practice" : "glossary");
 }
 
-setRouter(route);
+setRouter(() => route());
+
+window.addEventListener("click", () => sound.unlock(), { once: true, capture: true });
 
 // 🔊 buttons. First in line (capture), so tapping one never opens the card around it.
 document.addEventListener("click", (ev) => {

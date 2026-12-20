@@ -3,6 +3,9 @@
 //
 // sayButton(hanzi, pinyin) -> a 🔊 button (or "" when there's nothing to say).
 // app.js has one click handler for every [data-say] button.
+// autoplay(el) -> says the first 🔊 in `el` by itself, at the device's volume; the
+// button is then for hearing it again. Call it only where the word is already on
+// screen: never before you've answered.
 //
 // A character with two readings, on its own, is read with its most common one.
 // SAY_AS swaps in an unambiguous character with the right sound (还 huán -> 环).
@@ -60,14 +63,38 @@ export function pickVoice(voices) {
 const NO_VOICE = "This device has no Chinese voice. On iPhone: Settings → Accessibility → Read & Speak → Voices → Chinese.";
 let current = null; // kept, or some browsers drop the utterance half-way
 
-// Must be called from a tap the first time (browsers block sound otherwise).
-export function speak(text, { rate = 0.85, button = null } = {}) {
+let turn = 0; // only the latest request gets to speak
+let cancelledAt = -1000;
+
+function cancel() {
+  turn++;
+  const synth = window.speechSynthesis;
+  if (synth.speaking || synth.pending) { synth.cancel(); cancelledAt = performance.now(); }
+}
+
+export function autoplay(el) {
+  const b = el?.querySelector("[data-say]");
+  if (b) speak(b.dataset.say, { button: b, quiet: true });
+}
+
+// Browsers only allow sound after a tap. The first tap anywhere says nothing,
+// silently, so that automatic sound works from then on (needed on iPhone).
+export function unlock() {
+  if (!supported()) return;
+  const u = new SpeechSynthesisUtterance(" ");
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+}
+
+// quiet: no message if the device has no Chinese voice.
+export function speak(text, { rate = 0.85, button = null, quiet = false } = {}) {
   if (!supported() || !text) return;
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
   const voice = pickVoice(voices);
-  if (voices.length && !voice) { toast(NO_VOICE); return; }
-  if (synth.speaking || synth.pending) synth.cancel();
+  if (voices.length && !voice) { if (!quiet) toast(NO_VOICE); return; }
+  cancel();
+  const mine = turn;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "zh-CN";
   if (voice) u.voice = voice;
@@ -76,15 +103,21 @@ export function speak(text, { rate = 0.85, button = null } = {}) {
   u.onend = off;
   u.onerror = (ev) => {
     off();
-    if (/language-unavailable|voice-unavailable/.test(ev.error)) toast(NO_VOICE);
+    if (!quiet && /language-unavailable|voice-unavailable/.test(ev.error)) toast(NO_VOICE);
   };
-  button?.classList.add("on");
-  current = u;
-  synth.speak(u);
+  const start = () => {
+    if (mine !== turn) return;
+    button?.classList.add("on");
+    current = u;
+    synth.speak(u);
+  };
+  // Some browsers drop speech that starts in the same instant as a cancel.
+  if (performance.now() - cancelledAt < 80) setTimeout(start, 80);
+  else start();
 }
 
 export function stop() {
-  if (supported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel();
+  if (supported()) cancel();
   current = null;
 }
 
