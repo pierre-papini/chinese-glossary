@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 934,
+ "count": 941,
  "entries": [
   {
    "id": 1,
@@ -4020,7 +4020,8 @@
    "sources": [
     "chinese1/e",
     "chinese2/q",
-    "chinese3/v"
+    "chinese3/v",
+    "chinese4/b"
    ]
   },
   {
@@ -7212,11 +7213,12 @@
    "syllables": [
     "jiu"
    ],
-   "english": "just; then, right away; exactly",
-   "italian": "proprio; allora, subito",
+   "english": "just; then, right away; exactly; already, as early as (sooner than expected)",
+   "italian": "proprio; allora, subito; già (prima del previsto)",
    "kind": "word",
    "sources": [
-    "chinese2/q"
+    "chinese2/q",
+    "chinese4/b"
    ]
   },
   {
@@ -10841,7 +10843,8 @@
    "italian": "viaggiare; turismo",
    "kind": "word",
    "sources": [
-    "chinese2/k"
+    "chinese2/k",
+    "chinese4/b"
    ]
   },
   {
@@ -12335,7 +12338,8 @@
    "kind": "word",
    "sources": [
     "chinese3/x",
-    "chinese3/v"
+    "chinese3/v",
+    "chinese4/b"
    ]
   },
   {
@@ -13331,7 +13335,8 @@
    "italian": "ancora più",
    "kind": "word",
    "sources": [
-    "chinese3/v"
+    "chinese3/v",
+    "chinese4/b"
    ]
   },
   {
@@ -15953,8 +15958,8 @@
     "fan",
     "yi"
    ],
-   "english": "to translate; translator",
-   "italian": "tradurre; traduttore",
+   "english": "to translate; translator, interpreter",
+   "italian": "tradurre; traduttore, interprete",
    "kind": "word",
    "sources": [
     "chinese4/a"
@@ -15991,6 +15996,129 @@
    "kind": "word",
    "sources": [
     "chinese4/a"
+   ]
+  },
+  {
+   "id": 935,
+   "hanzi": "做面包的",
+   "pinyin": "zuò miànbāo de",
+   "pinyin_plain": "zuomianbaode",
+   "pinyin_plain_spaced": "zuo mianbao de",
+   "syllables": [
+    "zuo",
+    "mian",
+    "bao",
+    "de"
+   ],
+   "english": "baker (informal)",
+   "italian": "panettiere (informale)",
+   "kind": "word",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 936,
+   "hanzi": "习",
+   "pinyin": "xí",
+   "pinyin_plain": "xi",
+   "pinyin_plain_spaced": "xi",
+   "syllables": [
+    "xi"
+   ],
+   "english": "to study, to practise (only inside words, e.g. 学习, 复习)",
+   "italian": "studiare, esercitarsi (solo dentro altre parole, es. 学习, 复习)",
+   "kind": "word",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 937,
+   "hanzi": "带",
+   "pinyin": "dài",
+   "pinyin_plain": "dai",
+   "pinyin_plain_spaced": "dai",
+   "syllables": [
+    "dai"
+   ],
+   "english": "to bring, to take along",
+   "italian": "portare (con sé)",
+   "kind": "word",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 938,
+   "hanzi": "旅行",
+   "pinyin": "lǚxíng",
+   "pinyin_plain": "luxing",
+   "pinyin_plain_spaced": "luxing",
+   "syllables": [
+    "lu",
+    "xing"
+   ],
+   "english": "to travel; trip, journey",
+   "italian": "viaggiare; viaggio",
+   "kind": "word",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 939,
+   "hanzi": "一+[量词]+[东西]+都/也+不/没+[动词]",
+   "pinyin": "yī + [measure word] + [item] + dōu/yě + bù/méi + [verb]",
+   "pinyin_plain": "yidouyebumei",
+   "pinyin_plain_spaced": "yi dou/ye bu/mei",
+   "syllables": null,
+   "english": "not even one …, not … at all, e.g. 我一个苹果也不想吃",
+   "italian": "neanche un …, per niente, es. 我一个苹果也不想吃",
+   "kind": "pattern",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 940,
+   "hanzi": "我一个苹果也不想吃",
+   "pinyin": "wǒ yí ge píngguǒ yě bù xiǎng chī",
+   "pinyin_plain": "woyigepingguoyebuxiangchi",
+   "pinyin_plain_spaced": "wo yi ge pingguo ye bu xiang chi",
+   "syllables": [
+    "wo",
+    "yi",
+    "ge",
+    "ping",
+    "guo",
+    "ye",
+    "bu",
+    "xiang",
+    "chi"
+   ],
+   "english": "I don't want to eat even one apple",
+   "italian": "non voglio mangiare neanche una mela",
+   "kind": "phrase",
+   "sources": [
+    "chinese4/b"
+   ]
+  },
+  {
+   "id": 941,
+   "hanzi": "地方",
+   "pinyin": "dìfang",
+   "pinyin_plain": "difang",
+   "pinyin_plain_spaced": "difang",
+   "syllables": [
+    "di",
+    "fang"
+   ],
+   "english": "place",
+   "italian": "posto, luogo",
+   "kind": "word",
+   "sources": [
+    "chinese4/b"
    ]
   }
  ]
