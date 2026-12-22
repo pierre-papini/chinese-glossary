@@ -61,8 +61,12 @@ export function readBackup(text) {
     later: hanList(p.later),
     log: {},
     reviews: {},
+    radicals: {},
     settings: {},
   };
+  for (const [r, s] of Object.entries(obj(p.radicals) ? p.radicals : {})) {
+    if (HAN.test(r) && obj(s) && Number.isInteger(s.right) && Number.isInteger(s.wrong)) out.radicals[r] = { right: s.right, wrong: s.wrong };
+  }
   for (const [day, kinds] of Object.entries(obj(p.log) ? p.log : {})) {
     if (DAY.test(day) && obj(kinds)) out.log[day] = Object.fromEntries(Object.entries(kinds).filter(([k, n]) => /^[a-zA-Z]+$/.test(k) && num(n)));
   }

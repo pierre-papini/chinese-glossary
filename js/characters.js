@@ -14,6 +14,7 @@ import { accountHTML } from "./sync.js";
 import { sayButton, autoplay } from "./sound.js";
 import { reminderHTML } from "./backup.js";
 import { freeStep, flagsLink } from "./freewrite.js";
+import { panelHTML as radicalsPanel, radicalLink, loadRadicals } from "./radicals.js";
 
 // ---------- queue logic ----------
 
@@ -90,6 +91,7 @@ export async function renderHome(el) {
     el.innerHTML = '<p class="status">Loading stroke data…</p>';
     await cd.loadCharacters();
   }
+  await loadRadicals().catch(() => {});
   const p = progress();
   const picks = todaysPicks();
   const left = picks.filter((c) => !learned(c));
@@ -138,6 +140,8 @@ export async function renderHome(el) {
              `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>${flagsLink()}`
         : '<p class="sub">Learn a few characters first, then practise them here in five ways.</p>'}
     </section>
+
+    ${radicalsPanel()}
 
     <details class="panel">
       <summary><h2>All characters</h2><span class="sub">${total}, most used first. Tap one to learn or practise it.</span></summary>
@@ -396,7 +400,7 @@ function lookStep(s, c) {
     ${meaningLines(c)}
     <div class="facts">
       <div><b>Strokes</b> ${strokeCount(c)}</div>
-      ${info.radical && info.radical !== c ? `<div><b>Radical</b> ${partLabel(info.radical)}</div>` : ""}
+      ${info.radical && info.radical !== c ? `<div><b>Radical</b> ${radicalLink(c) || partLabel(info.radical)}</div>` : ""}
       ${parts.length ? `<div><b>Parts</b> ${parts.map(partLabel).join(" + ")}</div>` : ""}
       ${info.hint ? `<div class="ety">“${esc(info.hint)}”</div>` : ""}
       <div><b>In your cards</b> ${plural(used, "entry")}</div>
@@ -453,6 +457,7 @@ async function traceStep(s, c) {
   const w = (s.writer = createWriter(body(s).querySelector(".writer"), c, { outline: true, show: false }));
   const line = body(s).querySelector(".feedback-line");
   const res = await quiz(w, {
+    charData: cd.strokeData(c),
     hintAfter: 1,
     onStroke: (st, ok) => { line.textContent = ok ? `Stroke ${st.strokeNum + 1} ✓` : "Not quite. Follow the highlighted stroke."; },
   });
@@ -512,7 +517,7 @@ async function drawFromMemory(s, c) {
   };
   let finish;
   const done = new Promise((r) => { finish = r; });
-  const restart = () => quiz(w, { hintAfter: 3, onStroke }).then((res) => finish(res));
+  const restart = () => quiz(w, { hintAfter: 3, onStroke, charData: cd.strokeData(c) }).then((res) => finish(res));
   restart();
   const res = await done;
   showBtn.hidden = true;
@@ -590,6 +595,7 @@ async function fadeStep(s, c) {
     line.textContent = r.say;
     const w = (s.writer = createWriter(box, c, { outline: r.outline, faint: r.faint, show: false }));
     res = await quiz(w, {
+      charData: cd.strokeData(c),
       hintAfter: r.hint,
       onStroke: (st, ok) => { line.textContent = ok ? `${r.say} Stroke ${st.strokeNum + 1} ✓` : "Not quite, try that stroke again."; },
     });

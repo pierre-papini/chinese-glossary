@@ -5,6 +5,7 @@ import * as cd from "./chardata.js";
 import { progress, today, daysBetween } from "./store.js";
 import { navigate } from "./nav.js";
 import { sayButton } from "./sound.js";
+import { radicalLink } from "./radicals.js";
 import { esc, fmt, formatSource, plural, cardHTML, listHTML, relativeDay } from "./ui.js";
 
 const MODES = {
@@ -188,6 +189,7 @@ export function charView(c) {
   return `<div class="hero"><div class="plain-hz" lang="zh-Hans" style="font-size:72px">${esc(c)}</div>
       ${cd.readings(c).filter((r) => r.pinyin).map((r) => `<div class="py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</div>`).join("")}
       ${canLearn ? `<p class="hint">${cd.isLoaded() ? learnStatus(c) : ""}</p>
+      ${radicalLink(c) ? `<p class="hint">Radical: ${radicalLink(c)}</p>` : ""}
       <a class="button primary" href="#/learn/char/${encodeURIComponent(c)}">✍️ Learn to write <span lang="zh-Hans">${esc(c)}</span></a>` : ""}
     </div>
     <h2 class="related-title">${plural(list.length, "entry")} with <span lang="zh-Hans">${esc(c)}</span></h2>

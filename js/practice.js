@@ -363,6 +363,7 @@ async function drawPhase(s) {
     let shown = false;
     const res = await new Promise((resolve) => {
       const run = () => quiz(w, {
+        charData: cd.strokeData(chars[i]),
         hintAfter: 3,
         onStroke: (st, ok) => { line.textContent = ok ? `Stroke ${st.strokeNum + 1} ✓` : "Not quite, try again."; },
       }).then(resolve);

@@ -6,7 +6,7 @@ import { progress, today, addDays, streak } from "./store.js";
 import { goBack } from "./nav.js";
 import { esc, plural, shortDate } from "./ui.js";
 
-const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear" };
+const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear", radicals: "radical questions" };
 const WEEKS = 12;
 
 const dayTotal = (log, day) => Object.values(log[day] ?? {}).reduce((a, n) => a + n, 0);

@@ -900,3 +900,30 @@ label.button input { position: absolute; inset: 0; width: 100%; height: 100%; op
 .flags-link { margin-top: 10px; }
 .flag-item { display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
 .flag-pic { width: 110px; height: 110px; }
+
+/* ---------- radicals ---------- */
+.rad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.rad-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 6px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; text-align: center;
+}
+.rad-tile.known { border-color: var(--good); }
+.rad-tile .tick { position: absolute; top: 4px; right: 8px; color: var(--good); font-weight: 700; }
+.rad-big { font: 40px/1.15 var(--zh); }
+.rad-mean { font-weight: 600; font-size: 14px; }
+.rad-tile .sub { font-size: 12px; }
+.sec { margin: 22px 2px 10px; font-size: 17px; }
+.rad-hero { text-align: center; }
+.rad-hero .m { justify-content: center; }
+.rad-huge { font: 110px/1.15 var(--zh); }
+.rad-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.rad-char { display: flex; flex-direction: column; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; }
+.rad-char svg, .rad-q svg { width: 100%; aspect-ratio: 1; }
+.rad-char path, .rad-q path { fill: var(--text); }
+.rad-char path.rad-on { fill: var(--accent); }
+.rad-plain { font: 52px/1.2 var(--zh); }
+.rad-q { width: 130px; margin: 6px auto; text-align: center; font: 96px/1.2 var(--zh); }
+.rad-opt { font: 34px/1.2 var(--zh); }
+.rad-inline { font-size: 1.4em; }
+.center { text-align: center; }
+.rad-link { color: var(--accent); text-decoration: none; }

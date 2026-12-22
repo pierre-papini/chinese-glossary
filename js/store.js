@@ -7,6 +7,7 @@
 //   later      = characters you swapped out (moved to the back of the queue)
 //   log[date]  = what you did each day (for streaks and stats)
 //   reviews    = Sunday / end-of-month review progress: { week: {id, seen, done}, month: {…} }
+//   radicals   = radical quiz score: { 氵: { right, wrong } }
 //   flags[id]  = ratings flagged in "Write freely": the drawing, the rating, a note
 //   meta       = when daily / later / settings / reviews last changed (ms), for syncing
 //
@@ -27,11 +28,12 @@ const blank = () => ({
   log: {},
   settings: { newPerDay: 5, answer: "pinyin", sets: null, vocabGoal: 20 },
   reviews: {},
+  radicals: {},
   flags: {},
   meta: {},
 });
 
-export const SECTIONS = ["daily", "later", "settings", "reviews"];
+export const SECTIONS = ["daily", "later", "settings", "reviews", "radicals"];
 
 let state = read();
 

@@ -203,6 +203,29 @@
     const f1 = { flags: { "1-a": { c: "好", t: 5 } } }, f2 = { flags: { "2-b": { c: "天", t: 6 }, "1-a": { c: "好", note: "!", t: 7 } } };
     syncChecks.push(["flags: kept from both devices, the newest note wins, not in backups", () => { const m = sync.merge(f1, f2); return Object.keys(m.flags).length === 2 && m.flags["1-a"].note === "!" && !/flags/.test(file); }]);
 
+    // Radicals and the second look at bending strokes (了, 子).
+    const rad = await import("../js/radicals.js");
+    const cdm = await import("../js/chardata.js");
+    await Promise.all([rad.loadRadicals("../data/radicals.json"), cdm.loadCharacters("../data/characters.json")]);
+    const { radicals } = await (await fetch("../data/radicals.json")).json();
+    const cls = radicals.filter((g) => g.class);
+    syncChecks.push(["radicals: the 10 from class, each with its characters and strokes", () => cls.map((g) => g.id).join("") === "氵火亻口月疒艹木土女" && cls.every((g) => g.main.length && g.strokes)]);
+    syncChecks.push(["radicals: 你 has 亻, 河 has 氵, 茶 has 艹", () => ["你亻", "洗氵", "茶艹"].every(([c, r]) => rad.radicalOf(c)?.id === r)]);
+    const W = await import("../js/writer.js");
+    const bent = (c, deg) => {
+      const m = chars[c].medians[0], k = m.length - 4, a = (deg * Math.PI) / 180, v = [m[k][0] - m[0][0], m[k][1] - m[0][1]];
+      const s0 = [m[k][0] - (v[0] * Math.cos(a) + v[1] * Math.sin(a)), m[k][1] - (-v[0] * Math.sin(a) + v[1] * Math.cos(a))];
+      const line = (p, q) => Array.from({ length: 9 }, (_, i) => ({ x: p[0] + ((q[0] - p[0]) * i) / 8, y: p[1] + ((q[1] - p[1]) * i) / 8 }));
+      return { strokeNum: 0, drawnPath: { points: [...line(s0, m[k]), ...line(m[k], m.at(-1)).slice(1)] } };
+    };
+    const look = (c) => W.strokeCheck(cdm.strokeData(c));
+    syncChecks.push(["drawing: 乛 written as \">\" is accepted in 了 and 子", () => [0, 25, 45].every((d) => look("了")(bent("了", d)) && look("子")(bent("子", d)))]);
+    syncChecks.push(["drawing: wrong strokes still refused (straight, backwards, other strokes)", () => {
+      const m = chars["了"].medians[0], k = m.length - 4, pts = (...ps) => ({ strokeNum: 0, drawnPath: { points: ps.map(([x, y]) => ({ x, y })) } });
+      return ![pts(m[0], m.at(-1)), pts(m.at(-1), m[k], m[0]), pts(m[0], m[k]), pts(m[k], [m[k][0], m[k][1] - 400])].some(look("了"))
+        && !look("了")({ ...bent("了", 0), strokeNum: 1 });
+    }]);
+
     // Put this browser back exactly as it was.
     if (savedProgress === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, savedProgress);
     if (savedSession !== null) localStorage.setItem("glossary-session-v1", savedSession);
