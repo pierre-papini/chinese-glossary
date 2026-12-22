@@ -14,6 +14,7 @@ import { goBack, navigate } from "./nav.js";
 import { esc, plural, formatSource } from "./ui.js";
 import { accountHTML } from "./sync.js";
 import { sayButton, speak, autoplay, spokenText, supported } from "./sound.js";
+import { setting, hintAfter, hintText } from "./settings.js";
 
 const MAX_DRAW_CHARS = 6;
 const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both", listen: "Listen 🎧" };
@@ -249,8 +250,8 @@ function promptHTML(s) {
   const not = others.slice(0, 3).map((o) => `<span lang="zh-Hans">${esc(o.hanzi)}</span> ${esc(o.pinyin)}`).join(", ");
   body(s).innerHTML = `
     <div class="prompt">
-      <div class="m"><span class="lang">EN</span><span class="prompt-text">${esc(e.english)}</span></div>
-      <div class="m"><span class="lang">IT</span><span class="prompt-text" lang="it">${esc(e.italian)}</span></div>
+      <div class="m"><span class="lang" data-l="en">EN</span><span class="prompt-text">${esc(e.english)}</span></div>
+      <div class="m"><span class="lang" data-l="it">IT</span><span class="prompt-text" lang="it">${esc(e.italian)}</span></div>
       <div class="shape">${plural(n, "character")}${e.kind === "phrase" ? " · phrase" : ""}${not ? ` · <span class="not">not ${not}</span>` : ""}</div>
     </div>
     <div class="phase"></div>`;
@@ -330,7 +331,8 @@ function pinyinPhase(s) {
     ev.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-    const { result } = py.check(text, s.card.e, { heard: s.answer === "listen" });
+    let { result } = py.check(text, s.card.e, { heard: s.answer === "listen" });
+    if (result === "tones" && setting("tones") === "relaxed" && !py.parse(text).hasTones) result = "right"; // Settings: no tones = right
     if (s.answer === "listen" && result !== "right") s.card.said = `You typed: ${text}`;
     if (result === "wrong") {
       // Right answer to the meaning, but a different word than we wanted?
@@ -356,7 +358,7 @@ async function drawPhase(s) {
       <p class="instr">Draw it${chars.length > 1 ? `: character ${i + 1} of ${chars.length}` : ""}.
         <span class="done-chars" lang="zh-Hans">${chars.slice(0, i).join("")}</span></p>
       <div class="writer-wrap"><div class="writer"></div></div>
-      <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
+      <p class="feedback-line" aria-live="polite">${hintText()}</p>
       <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>`;
     const w = createWriter(phase(s).querySelector(".writer"), chars[i], { outline: false, show: false });
     const line = phase(s).querySelector(".feedback-line");
@@ -364,7 +366,7 @@ async function drawPhase(s) {
     const res = await new Promise((resolve) => {
       const run = () => quiz(w, {
         charData: cd.strokeData(chars[i]),
-        hintAfter: 3,
+        hintAfter: hintAfter(),
         onStroke: (st, ok) => { line.textContent = ok ? `Stroke ${st.strokeNum + 1} ✓` : "Not quite, try again."; },
       }).then(resolve);
       phase(s).querySelector("[data-show]").onclick = async () => {

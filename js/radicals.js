@@ -32,7 +32,7 @@ const short = (text) => text.split(/[;,]/)[0].trim();
 // "氵 water · acqua" as a link, for the character pages.
 export function radicalLink(c) {
   const g = radicalOf(c);
-  return g ? `<a class="rad-link" href="#/radical/${encodeURIComponent(g.id)}"><span lang="zh-Hans">${g.id}</span> ${esc(short(g.english))} · <span lang="it">${esc(short(g.italian))}</span></a>` : "";
+  return g ? `<a class="rad-link" style="--h:${g.hue}" href="#/radical/${encodeURIComponent(g.id)}"><span lang="zh-Hans" class="rad-link-hz">${g.id}</span> ${g.emoji} ${esc(short(g.english))} · <span lang="it">${esc(short(g.italian))}</span></a>` : "";
 }
 
 // A character drawn from its stroke data, with the radical's strokes in colour.
@@ -60,7 +60,8 @@ export async function renderList(el) {
   el.innerHTML = `${bar('Radicals <span class="sub" lang="zh-Hans">部首 bùshǒu</span>')}<div class="sess-body stats-page"><p class="status">Loading…</p></div>`;
   el.querySelector('[data-act="close"]').onclick = () => goBack("#/characters");
   await Promise.all([loadRadicals(), cd.loadCharacters()]);
-  const tile = (g) => `<a class="rad-tile${known(g) ? " known" : ""}" href="#/radical/${encodeURIComponent(g.id)}">
+  const tile = (g) => `<a class="rad-tile${known(g) ? " known" : ""}" style="--h:${g.hue}" href="#/radical/${encodeURIComponent(g.id)}">
+      <span class="rad-emoji" aria-hidden="true">${g.emoji}</span>
       <span class="rad-big" lang="zh-Hans">${g.id}</span>
       <span class="rad-mean">${esc(short(g.english))}</span><span class="sub" lang="it">${esc(short(g.italian))}</span>
       <span class="sub">${plural(g.main.length, "character")}</span>${known(g) ? '<span class="tick" aria-label="known">✓</span>' : ""}
@@ -70,7 +71,6 @@ export async function renderList(el) {
   el.querySelector(".stats-page").innerHTML = `
     <p class="sub">The parts that give a character its meaning: 亻 rén (person) in 你 and 他, 氵 (water) in 河 and 洗. Knowing them helps you guess meanings and remember how to write a character.</p>
     <a class="button primary block-btn" href="#/radicals/quiz">🧩 Radical quiz · 10 questions</a>
-    <h2 class="sec">From your class</h2>
     <div class="rad-grid">${fromClass.map(tile).join("")}</div>
     <h2 class="sec">More in your characters <span class="sub">most used first</span></h2>
     <div class="rad-grid">${others.map(tile).join("")}</div>`;
@@ -87,11 +87,11 @@ export async function renderOne(el, id) {
   if (!g) { body.innerHTML = '<div class="empty"><h2>No such radical</h2></div>'; return; }
   const s = score(g);
   body.innerHTML = `
-    <div class="rad-hero">
-      <div class="rad-huge" lang="zh-Hans">${g.id}</div>
+    <div class="rad-hero" style="--h:${g.hue}">
+      <div class="rad-medal"><span class="rad-huge" lang="zh-Hans">${g.id}</span><span class="rad-medal-emoji" aria-hidden="true">${g.emoji}</span></div>
       <div class="py big-py"><span lang="zh-Hans">${g.name}</span> ${esc(g.pinyin)} ${sayButton(g.name, g.pinyin)}</div>
-      <div class="m"><span class="lang">EN</span><span>${esc(g.english)}</span></div>
-      <div class="m"><span class="lang">IT</span><span lang="it">${esc(g.italian)}</span></div>
+      <div class="m"><span class="lang" data-l="en">EN</span><span>${esc(g.english)}</span></div>
+      <div class="m"><span class="lang" data-l="it">IT</span><span lang="it">${esc(g.italian)}</span></div>
       ${g.forms.length > 1 ? `<p class="sub">Also written <span lang="zh-Hans">${g.forms.filter((f) => f !== g.id).join(" ")}</span></p>` : ""}
       <p>${esc(g.note)}</p>
       ${s.right + s.wrong ? `<p class="sub">Quiz: ${s.right} right, ${s.wrong} wrong${known(g) ? " · known ✓" : ""}</p>` : ""}
@@ -101,7 +101,7 @@ export async function renderOne(el, id) {
       <p class="feedback-line" aria-live="polite"></p>
       <div class="actions row"><button type="button" class="button" data-replay>▶ Play again</button><button type="button" class="button" data-try>✍️ Try it</button></div>` : ""}
     <h3 class="sec">In your characters <span class="sub">${plural(g.main.length, "character")}, radical in colour</span></h3>
-    <div class="rad-chars">${g.main.map((c) => `<a class="rad-char" href="#/char/${encodeURIComponent(c)}" aria-label="${c}">${charSVG(c)}<span class="sub">${esc(cd.pinyinOf(c).split(/[,/]/)[0])}</span></a>`).join("")}</div>
+    <div class="rad-chars" style="--h:${g.hue}">${g.main.map((c) => `<a class="rad-char" href="#/char/${encodeURIComponent(c)}" aria-label="${c}">${charSVG(c)}<span class="sub">${esc(cd.pinyinOf(c).split(/[,/]/)[0])}</span></a>`).join("")}</div>
     ${g.also.length ? `<h3 class="sec">Also has it as a part</h3><div class="tiles small">${g.also.map((c) => `<a class="mini" lang="zh-Hans" href="#/char/${encodeURIComponent(c)}">${c}</a>`).join("")}</div>` : ""}`;
   autoplay(body.querySelector(".rad-hero"));
   if (!strokesOf(g)) return;

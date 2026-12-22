@@ -80,6 +80,9 @@ export function readBackup(text) {
   if (["pinyin", "meaning"].includes(st.listen)) out.settings.listen = st.listen;
   if (Array.isArray(st.sets) && st.sets.length && st.sets.every((s) => /^(@[a-z]+|chinese\d+\/[a-z]+)$/.test(s))) out.settings.sets = st.sets;
   if (DAY.test(st.lastBackup)) out.settings.lastBackup = st.lastBackup;
+  const choices = { strict: ["relaxed", "normal", "strict"], tones: ["check", "relaxed"], meanings: ["both", "it", "en"], toneColours: ["off", "on"], rate: ["slow", "normal", "fast"] };
+  for (const [k, ok] of Object.entries(choices)) if (ok.includes(st[k])) out.settings[k] = st[k];
+  if ([0, 2, 3, 5].includes(st.hint)) out.settings.hint = st.hint;
   const saved = new Date(b.saved);
   return { saved: Number.isNaN(saved.getTime()) ? null : saved, progress: out };
 }

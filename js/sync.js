@@ -292,7 +292,8 @@ export function accountHTML() {
   if (!sess) return "";
   return `<div class="account">
     <span>Logged in as <b>${sess.username}</b> · <span class="account-status">${statusText()}</span></span>
-    <span><a class="linkish" href="#/backup">Backup</a>
+    <span><a class="linkish" href="#/settings">Settings</a>
+    · <a class="linkish" href="#/backup">Backup</a>
     · <button type="button" class="linkish" data-act="sync-now">Sync now</button>
     · <button type="button" class="linkish" data-act="logout">Log out</button></span>
   </div>`;

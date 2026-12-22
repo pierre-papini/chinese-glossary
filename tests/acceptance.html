@@ -226,6 +226,15 @@
         && !look("了")({ ...bent("了", 0), strokeNum: 1 });
     }]);
 
+    // Settings
+    const S = await import("../js/settings.js");
+    const div = document.createElement("div");
+    div.innerHTML = '<span class="py">nǚ\'ér · Zhōngguó · xièxie · diǎnr</span>';
+    S.colourTones(div.firstChild);
+    const tones = [...div.querySelectorAll(".tone")].map((t) => t.textContent + t.className.slice(-1)).join(" ");
+    syncChecks.push(["settings: tone colours split pinyin into syllables with the right tone", () => tones === "nǚ3 ér2 Zhōng1 guó2 xiè4 xie5 diǎn3", tones]);
+    syncChecks.push(["settings: sensible defaults", () => S.setting("newPerDay") === 5 && S.leniency() === 1.1 && S.hintAfter() === 3 && S.secondLook() && S.device("sound") === "on"]);
+
     // Put this browser back exactly as it was.
     if (savedProgress === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, savedProgress);
     if (savedSession !== null) localStorage.setItem("glossary-session-v1", savedSession);

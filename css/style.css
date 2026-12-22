@@ -12,9 +12,12 @@
   --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, var(--zh);
   color-scheme: light dark;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
+/* Dark: follows the phone, unless Settings → Theme says otherwise (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #141414;
     --surface: #1f1f1f;
     --text: #f1eeea;
@@ -25,6 +28,17 @@
     --seg-bg: #2a2a2a;
     --shadow: none;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #141414;
+  --surface: #1f1f1f;
+  --text: #f1eeea;
+  --muted: #a19b94;
+  --line: #2f2e2c;
+  --accent: #ff6b5b;
+  --accent-soft: #3a2220;
+  --seg-bg: #2a2a2a;
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -362,15 +376,30 @@ main {
   --tabbar-h: 58px;
 }
 
+/* Dark: follows the phone, unless Settings → Theme says otherwise (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --outline: #3b3936;
     --hint: #f0b43c;
     --good: #4cc38a;
     --good-soft: #1d3328;
     --warn: #f0b43c;
     --warn-soft: #3a2f1a;
+    --rad-tint: 19%;
+    --rad-edge: 32%;
+    --rad-ink: 76%;
   }
+}
+:root[data-theme="dark"] {
+  --outline: #3b3936;
+  --hint: #f0b43c;
+  --good: #4cc38a;
+  --good-soft: #1d3328;
+  --warn: #f0b43c;
+  --warn-soft: #3a2f1a;
+  --rad-tint: 19%;
+  --rad-edge: 32%;
+  --rad-ink: 76%;
 }
 
 .sub { color: var(--muted); font-size: 14px; font-weight: 400; }
@@ -927,3 +956,49 @@ label.button input { position: absolute; inset: 0; width: 100%; height: 100%; op
 .rad-inline { font-size: 1.4em; }
 .center { text-align: center; }
 .rad-link { color: var(--accent); text-decoration: none; }
+
+/* radical colours: --h is the radical's hue (data/radicals.json) */
+:root { --rad-tint: 94%; --rad-edge: 82%; --rad-ink: 38%; }
+.rad-tile { background: hsl(var(--h) 75% var(--rad-tint)); border-color: hsl(var(--h) 55% var(--rad-edge)); }
+.rad-tile .rad-big, .rad-tile .rad-mean { color: hsl(var(--h) 70% var(--rad-ink)); }
+.rad-tile .rad-big { font-weight: 600; }
+.rad-emoji { position: absolute; top: 5px; left: 7px; font-size: 17px; line-height: 1; }
+.rad-tile.known { box-shadow: inset 0 0 0 2px var(--good); }
+.rad-medal {
+  position: relative; display: grid; place-items: center; width: 150px; height: 150px; margin: 4px auto 10px; border-radius: 50%;
+  background: hsl(var(--h) 75% var(--rad-tint)); border: 3px solid hsl(var(--h) 55% var(--rad-edge));
+}
+.rad-medal .rad-huge { color: hsl(var(--h) 70% var(--rad-ink)); font-weight: 600; font-size: 96px; }
+.rad-medal-emoji { position: absolute; right: -4px; bottom: 2px; font-size: 40px; line-height: 1; }
+.rad-chars path.rad-on { fill: hsl(var(--h) 75% calc(var(--rad-ink) + 6%)); }
+.rad-link { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 4px; border-radius: 99px; background: hsl(var(--h) 75% var(--rad-tint)); color: hsl(var(--h) 70% var(--rad-ink)); font-weight: 600; }
+.rad-link-hz { font: 600 1.25em/1.2 var(--zh); }
+
+/* ---------- settings ---------- */
+.tab-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gear { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 22px; text-decoration: none; }
+.gear:active { background: var(--accent-soft); }
+.settings .panel h2 { margin-bottom: 4px; }
+.set { padding: 12px 0; border-top: 1px solid var(--line); }
+.set:first-of-type { border-top: 0; }
+.set-text { display: grid; gap: 2px; margin-bottom: 8px; }
+.set-text .sub { font-size: 13.5px; }
+.seg.set-seg { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 0; }
+.seg.set-seg button { min-width: 0; padding: 0 4px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tone-sample { display: block; margin: 4px 0; font-size: 17px; color: var(--accent); }
+.chips a.chip { text-decoration: none; color: inherit; }
+
+/* Settings → Meanings: hide the other language's rows */
+.show-it .m:has(> [data-l="en"]), .show-en .m:has(> [data-l="it"]) { display: none; }
+
+/* Settings → Colour pinyin by tone */
+.tone-colours .tone-1 { color: #d93b3b; } .tone-colours .tone-2 { color: #e08a00; }
+.tone-colours .tone-3 { color: #2f9e44; } .tone-colours .tone-4 { color: #2b6fd6; } .tone-colours .tone-5 { color: var(--muted); }
+:root[data-theme="dark"] .tone-colours .tone-1 { color: #ff6b6b; }
+:root[data-theme="dark"] .tone-colours .tone-3 { color: #51cf66; } :root[data-theme="dark"] .tone-colours .tone-4 { color: #6ea8ff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tone-colours .tone-1 { color: #ff6b6b; }
+  :root:not([data-theme="light"]) .tone-colours .tone-3 { color: #51cf66; }
+  :root:not([data-theme="light"]) .tone-colours .tone-4 { color: #6ea8ff; }
+}
+.rad-grid { margin-top: 14px; }

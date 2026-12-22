@@ -41,7 +41,7 @@ function startHTML() {
       <li><b>Meaning</b>: English and Italian at once. <i>citta</i> finds città.</li>
       <li><b><span lang="zh-Hans">汉字</span></b>: type a character and it switches mode on its own.</li>
     </ul>
-    <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button></div>
+    <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button><a class="chip" href="#/settings">⚙️ Settings</a></div>
   </div>`;
 }
 

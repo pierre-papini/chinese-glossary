@@ -12,6 +12,7 @@ import { goBack } from "./nav.js";
 import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
 import { sayButton, autoplay } from "./sound.js";
+import { hintAfter, hintText } from "./settings.js";
 import { reminderHTML } from "./backup.js";
 import { freeStep, flagsLink } from "./freewrite.js";
 import { panelHTML as radicalsPanel, radicalLink, loadRadicals } from "./radicals.js";
@@ -376,8 +377,8 @@ const stepDots = (n) => `<div class="steps">${["Look", "Watch", "Trace", "Recall
 function meaningLines(c) {
   return cd.readings(c).map((r) => `<div class="reading">
       <span class="py big-py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</span>
-      <div class="m"><span class="lang">EN</span><span>${esc(r.english)}</span></div>
-      ${r.italian ? `<div class="m"><span class="lang">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
+      <div class="m"><span class="lang" data-l="en">EN</span><span>${esc(r.english)}</span></div>
+      ${r.italian ? `<div class="m"><span class="lang" data-l="it">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
       ${r.id ? "" : '<div class="sub">(not a word on its own in your cards, so this is the dictionary meaning)</div>'}
     </div>`).join("");
 }
@@ -473,7 +474,7 @@ async function recallStep(s, c, { knownTest = false } = {}) {
     <p class="instr">${knownTest ? "Prove it: draw it from memory." : "Now from memory. No outline."}
       <span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
     <div class="writer-wrap"><div class="writer"></div></div>
-    <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
+    <p class="feedback-line" aria-live="polite">${hintText()}</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
   autoplay(body(s));
@@ -505,7 +506,7 @@ async function drawFromMemory(s, c) {
   let shown = false;
   let w = (s.writer = createWriter(box, c, { outline: false, show: false }));
   const onStroke = (st, ok) => {
-    line.textContent = ok ? `Stroke ${st.strokeNum + 1} ✓` : st.mistakesOnStroke >= 3 ? "Here's a hint: follow the flash." : "Not quite, try that stroke again.";
+    line.textContent = ok ? `Stroke ${st.strokeNum + 1} ✓` : hintAfter() && st.mistakesOnStroke >= hintAfter() ? "Here's a hint: follow the flash." : "Not quite, try that stroke again.";
   };
   showBtn.onclick = async () => {
     shown = true;
@@ -517,7 +518,7 @@ async function drawFromMemory(s, c) {
   };
   let finish;
   const done = new Promise((r) => { finish = r; });
-  const restart = () => quiz(w, { hintAfter: 3, onStroke, charData: cd.strokeData(c) }).then((res) => finish(res));
+  const restart = () => quiz(w, { hintAfter: hintAfter(), onStroke, charData: cd.strokeData(c) }).then((res) => finish(res));
   restart();
   const res = await done;
   showBtn.hidden = true;
@@ -549,8 +550,8 @@ function promptHTML(c) {
   const r = cd.readings(c)[0];
   return `<div class="review-prompt">
       <span class="py big-py"><span class="the-py">${esc(r.pinyin)}</span> ${sayButton(c, r.pinyin)}</span>
-      <div class="m"><span class="lang">EN</span><span>${esc(r.english)}</span></div>
-      ${r.italian ? `<div class="m"><span class="lang">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
+      <div class="m"><span class="lang" data-l="en">EN</span><span>${esc(r.english)}</span></div>
+      ${r.italian ? `<div class="m"><span class="lang" data-l="it">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
       ${example ? `<div class="example">as in <span lang="zh-Hans">${esc(example.hanzi.replaceAll(c, "＿"))}</span> <span class="py">${esc(example.pinyin)}</span></div>` : ""}
     </div>`;
 }
@@ -561,7 +562,7 @@ async function reviewStep(s, c) {
     <p class="instr">Draw the character:</p>
     ${promptHTML(c)}
     <div class="writer-wrap"><div class="writer"></div></div>
-    <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
+    <p class="feedback-line" aria-live="polite">${hintText()}</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
   autoplay(body(s));
@@ -577,7 +578,7 @@ async function fadeStep(s, c) {
   const rounds = [
     { name: "Outline", say: "1 of 3: trace the outline.", outline: true, faint: false, hint: 1 },
     { name: "Faint", say: "2 of 3: again, with a faint outline.", outline: true, faint: true, hint: 2 },
-    { name: "Blank", say: "3 of 3: now in a blank box.", outline: false, faint: false, hint: 3 },
+    { name: "Blank", say: "3 of 3: now in a blank box.", outline: false, faint: false, hint: hintAfter() },
   ];
   body(s).innerHTML = `
     <p class="instr"><span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
@@ -616,7 +617,7 @@ async function drawStep(s, c) {
     <p class="instr">Draw the character:</p>
     ${promptHTML(c)}
     <div class="writer-wrap"><div class="writer"></div></div>
-    <p class="feedback-line" aria-live="polite">A hint appears after 3 misses on the same stroke.</p>
+    <p class="feedback-line" aria-live="polite">${hintText()}</p>
     <div class="actions row"><button type="button" class="button ghost" data-show>Show me</button></div>
     <div class="result" hidden></div>`;
   autoplay(body(s));

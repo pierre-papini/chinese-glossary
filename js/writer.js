@@ -1,6 +1,7 @@
 // Thin wrapper around Hanzi Writer (vendor/hanzi-writer.min.js, loaded as a
 // classic script, so it's the global HanziWriter).
 import { strokeData } from "./chardata.js";
+import { leniency, secondLook } from "./settings.js";
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -74,7 +75,7 @@ function farthest(pts) {
 // Start: how far from the model's start, as a share of the top part (a ">" starts higher up).
 export const SECOND_LOOK = { start: 0.95, end: 190, corner: 190, top: 60, bottom: 40, turn: 45, length: [0.4, 2] };
 
-export function strokeCheck(charData, enabled = true) {
+export function strokeCheck(charData, enabled = secondLook()) {
   return (mistake) => {
     if (!enabled) return false;
     const model = charData.medians[mistake.strokeNum];
@@ -106,7 +107,7 @@ export function quiz(writer, { hintAfter = 3, onStroke, charData } = {}) {
     const start = (from) => writer.quiz({
       quizStartStrokeNum: from,
       showHintAfterMisses: hintAfter,
-      leniency: 1.1,
+      leniency: leniency(),
       highlightOnComplete: true,
       onMistake(s) {
         if (check(s)) {

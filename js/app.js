@@ -15,6 +15,7 @@
 //   #/learn/month          end-of-month read-through
 //   #/stats                stats page
 //   #/radicals             radicals (部首): list; #/radical/<r> one radical; #/radicals/quiz
+//   #/settings             settings
 //   #/flags                ratings flagged in "Write freely"
 //   #/backup               save / restore a backup file
 //   #/practice/go          practice session (uses the saved selection)
@@ -29,6 +30,8 @@ import * as sound from "./sound.js";
 import * as backup from "./backup.js";
 import { renderFlags } from "./freewrite.js";
 import * as radicals from "./radicals.js";
+import * as settings from "./settings.js";
+import * as settingsPage from "./settingspage.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -94,6 +97,7 @@ function route(ev) {
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
   if (h === "#/backup") { openSession(h, (el) => backup.render(el)); return; }
+  if (h === "#/settings") { openSession(h, (el) => settingsPage.render(el)); return; }
   if (h === "#/radicals") { openSession(h, (el) => radicals.renderList(el)); return; }
   if (h === "#/radicals/quiz") { openSession(h, (el) => radicals.startQuiz(el)); return; }
   m = h.match(/^#\/radical\/(.+)$/);
@@ -189,6 +193,9 @@ document.addEventListener("keydown", (ev) => {
 // ---------- start ----------
 
 window.__appStarted = true;
+settings.apply();
+window.addEventListener("progress-merged", () => settings.apply());
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => settings.apply());
 try {
   await data.load("glossary.json");
   glossary.init();

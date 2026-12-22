@@ -11,6 +11,7 @@
 // SAY_AS swaps in an unambiguous character with the right sound (还 huán -> 环).
 // src/check_sound.py finds the ones that need it, using the Mac's voice.
 import { esc } from "./ui.js";
+import { device, speechRate } from "./settings.js";
 
 const SAY_AS = {
   "为 wèi": "位",
@@ -50,7 +51,17 @@ export function sayButton(hanzi, pinyin, cls = "") {
 // Mainland Mandarin only, then Taiwan; never zh-HK (that's Cantonese). Apple's
 // novelty voices (Eddy, Flo…) speak Chinese too, but badly.
 const NOVELTY = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
-export function pickVoice(voices) {
+// The Chinese voices on this device, best first (for Settings).
+export function chineseVoices() {
+  const all = window.speechSynthesis.getVoices();
+  const ok = all.filter((v) => /^(zh|cmn)[-_](cn|tw)|^(zh|cmn)-han[st]/i.test(v.lang) && !NOVELTY.test(v.name));
+  const best = pickVoice(all, "");
+  return best ? [best, ...ok.filter((v) => v !== best)] : ok;
+}
+
+export function pickVoice(voices, chosen = device("voice")) {
+  const mine = chosen && voices.find((v) => v.name === chosen);
+  if (mine) return mine;
   const score = (v) => {
     const lang = v.lang.replace("_", "-").toLowerCase();
     const base = /^(zh|cmn)(-hans)?-cn$/.test(lang) ? 100 : /^(zh|cmn)(-hant)?-tw$/.test(lang) ? 50 : 0;
@@ -73,6 +84,7 @@ function cancel() {
 }
 
 export function autoplay(el) {
+  if (device("sound") === "off") return;
   const b = el?.querySelector("[data-say]");
   if (b) speak(b.dataset.say, { button: b, quiet: true });
 }
@@ -87,7 +99,7 @@ export function unlock() {
 }
 
 // quiet: no message if the device has no Chinese voice.
-export function speak(text, { rate = 0.85, button = null, quiet = false } = {}) {
+export function speak(text, { rate = speechRate(), button = null, quiet = false } = {}) {
   if (!supported() || !text) return;
   const synth = window.speechSynthesis;
   const voices = synth.getVoices();
