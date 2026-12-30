@@ -131,7 +131,7 @@ export function freeStep(el, c, { prompt, nextLabel, onNext }) {
       <div class="free-box grid-box"></div>
       <p class="sub pen-line"></p>
       <div class="actions free-tools">
-        <button type="button" class="button" data-undo disabled>↶ Undo</button>
+        <button type="button" class="button" data-undo disabled>Undo</button>
         <button type="button" class="button" data-clear disabled>Clear</button>
         <button type="button" class="button primary" data-done disabled>Done</button>
       </div>`;
@@ -178,7 +178,7 @@ export function freeStep(el, c, { prompt, nextLabel, onNext }) {
         <button type="button" class="button" data-order>▶ Stroke order</button>
       </div>
       <div class="actions"><button type="button" class="button primary block-btn" data-next>${esc(nextLabel)}</button></div>
-      <div class="flag-area"><button type="button" class="linkish" data-flag>🚩 Something's wrong with this rating</button></div>`;
+      <div class="flag-area"><button type="button" class="linkish" data-flag>Something's wrong with this rating</button></div>`;
 
     const box = el.querySelector(".free-box");
     const pick = (i) => {
@@ -206,14 +206,14 @@ export function freeStep(el, c, { prompt, nextLabel, onNext }) {
   function flag(data) {
     const id = addFlag({ ...data, at: new Date().toISOString(), note: "" });
     const area = el.querySelector(".flag-area");
-    area.innerHTML = `<p><b>🚩 Flagged.</b> Your writing and this rating are saved.</p>
+    area.innerHTML = `<p><b>Flagged.</b> Your writing and this rating are saved.</p>
       <form class="flag-form"><input type="text" maxlength="300" placeholder="What was wrong? (optional)" aria-label="What was wrong?" autocomplete="off"><button type="submit" class="button">Add</button></form>`;
     area.querySelector("form").onsubmit = (ev) => {
       ev.preventDefault();
       const note = area.querySelector("input").value.trim();
       if (!note) return;
       addFlag({ note }, id);
-      area.innerHTML = "<p><b>🚩 Flagged, with your note.</b> Thank you!</p>";
+      area.innerHTML = "<p><b>Flagged, with your note.</b> Thank you!</p>";
     };
   }
 
@@ -226,7 +226,7 @@ const flagList = () => Object.entries(progress().flags ?? {}).sort(([a], [b]) =>
 
 export function flagsLink() {
   const n = flagList().length;
-  return n ? `<a class="stats-link flags-link" href="#/flags">🚩 ${plural(n, "flagged rating")}</a>` : "";
+  return n ? `<a class="stats-link flags-link" href="#/flags">${plural(n, "flagged rating")}</a>` : "";
 }
 
 export function renderFlags(el, message = "") {
@@ -239,8 +239,8 @@ export function renderFlags(el, message = "") {
     <div class="sess-body stats-page">
       <p class="backup-msg" role="status">${esc(message)}</p>
       <section class="panel">
-        <p class="sub">${all.length ? "Save them as a file and give it to Claude, to make the ratings fairer. They sync, so you can do this on your Mac." : "Nothing flagged yet. When a rating seems wrong, tap 🚩 under it."}</p>
-        ${all.length ? '<button type="button" class="button primary block-btn" data-save>💾 Save the file</button>' : ""}
+        <p class="sub">${all.length ? "Save them as a file and give it to Claude, to make the ratings fairer. They sync, so you can do this on your Mac." : "Nothing flagged yet. When a rating seems wrong, tap “Something's wrong with this rating” under it."}</p>
+        ${all.length ? '<button type="button" class="button primary block-btn" data-save>Save the file</button>' : ""}
       </section>
       ${all.map(([, f]) => `<section class="panel flag-item">
         <div class="grid-box flag-pic"><svg viewBox="0 0 1000 1000" aria-hidden="true"><g class="yours">${f.strokes.map((s) => `<polyline points="${s.map(([x, y]) => `${(Number(x) * 1000).toFixed(0)},${(Number(y) * 1000).toFixed(0)}`).join(" ")}"/>`).join("")}</g></svg></div>

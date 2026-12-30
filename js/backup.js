@@ -112,7 +112,7 @@ export function reminderHTML() {
   if (Object.keys(p.chars).length + Object.keys(p.vocab).length < REMIND_FROM) return "";
   const last = p.settings.lastBackup;
   if (last && daysBetween(last, today()) < REMIND_AFTER) return "";
-  return `<a class="backup-nudge" href="#/backup">💾 ${last ? `Last backup: ${shortDate(last)}.` : "You have no backup yet."} <b>Save one</b></a>`;
+  return `<a class="backup-nudge" href="#/backup">${last ? `Last backup: ${shortDate(last)}.` : "You have no backup yet."} <b>Save one</b></a>`;
 }
 
 // ---------- page ----------
@@ -133,7 +133,7 @@ export function render(el, message = "") {
       <section class="panel">
         <h2>Save a backup</h2>
         <p class="sub">A small file with all your progress: ${counts(p)}. ${last ? `Last backup: ${shortDate(last)}.` : "No backup yet."}</p>
-        <button type="button" class="button primary block-btn" data-save>💾 Save backup file</button>
+        <button type="button" class="button primary block-btn" data-save>Save backup file</button>
         <p class="sub">On iPhone, choose <b>Save to Files</b>. It contains no password.</p>
       </section>
       <section class="panel">

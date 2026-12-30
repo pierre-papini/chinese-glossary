@@ -34,7 +34,7 @@ export function render(el) {
       <section class="panel">
         <h2>Learning</h2>
         ${synced("newPerDay", "New characters a day", "Today's picks stay as they are; this counts from tomorrow.")}
-        ${synced("vocabGoal", "Daily word goal", "The bar in the Practice tab.")}
+        ${synced("vocabGoal", "Daily word goal", "The row of squares in the Practice tab.")}
       </section>
 
       <section class="panel">
@@ -57,7 +57,7 @@ export function render(el) {
       <section class="panel">
         <h2>Sound</h2>
         ${supported() ? `
-          ${local("sound", "Say words automatically", "On this device. Off: only when you tap 🔊.")}
+          ${local("sound", "Say words automatically", "On this device. Off: only when you tap the speaker.")}
           ${synced("rate", "Speed")}
           ${voices.length > 1 ? row("Voice", "On this device. Tap one to hear it.", "device", "voice", [["", "Best"], ...voices.map((v) => [v.name, v.name.replace(/\s*\(.*\)$/, "")])], device("voice")) : ""}
         ` : '<p class="sub">This browser can\'t speak.</p>'}
@@ -72,7 +72,7 @@ export function render(el) {
       <section class="panel">
         <h2>Account and data</h2>
         <p class="sub">${data.allEntries().length} entries · ${cd.isLoaded() ? cd.ranking().length : "…"} characters · you've learned ${Object.keys(p.chars).length} and practised ${Object.keys(p.vocab).length} words.</p>
-        <div class="actions row"><a class="button" href="#/backup">💾 Backup</a><a class="button" href="#/stats">📊 Stats</a></div>
+        <div class="actions row"><a class="button" href="#/backup">Backup</a><a class="button" href="#/stats">Stats</a></div>
         ${accountHTML()}
       </section>
     </div>`;

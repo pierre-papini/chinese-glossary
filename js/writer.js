@@ -3,7 +3,16 @@
 import { strokeData } from "./chardata.js";
 import { leniency, secondLook } from "./settings.js";
 
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// A CSS colour variable as #rrggbb: Hanzi Writer doesn't understand oklch().
+const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+export function css(name, el = document.documentElement) {
+  const value = getComputedStyle(el).getPropertyValue(name).trim();
+  if (value.startsWith("#")) return value;
+  pixel.fillStyle = "#000";
+  pixel.fillStyle = value;
+  pixel.fillRect(0, 0, 1, 1);
+  return `#${[...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
 
 export function boxSize() {
   return Math.min(320, Math.floor(window.innerWidth - 48), Math.floor(window.innerHeight * 0.42));
@@ -30,7 +39,7 @@ export function createWriter(el, char, { outline = true, show = true, faint = fa
     showCharacter: show,
     strokeColor: css("--text"),
     outlineColor: faint ? fade(css("--outline"), 0.5) : css("--outline"),
-    drawingColor: css("--accent"),
+    drawingColor: css("--solid", el),
     highlightColor: css("--hint"),
     radicalColor: null,
     drawingWidth: Math.max(14, Math.round(size / 14)),

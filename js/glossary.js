@@ -5,7 +5,8 @@ import * as cd from "./chardata.js";
 import { progress, today, daysBetween } from "./store.js";
 import { navigate } from "./nav.js";
 import { sayButton } from "./sound.js";
-import { radicalLink } from "./radicals.js";
+import { radicalLink, charSVG } from "./radicals.js";
+import { blocks, fam, canWrite } from "./family.js";
 import { esc, fmt, formatSource, plural, cardHTML, listHTML, relativeDay } from "./ui.js";
 
 const MODES = {
@@ -32,16 +33,14 @@ function setMode(mode, { auto = false } = {}) {
 }
 
 function startHTML() {
-  return `<div class="empty">
-    <div class="big" lang="zh-Hans">你好</div>
-    <h2>${data.allEntries().length} entries from your flashcards</h2>
-    <p>Type to search. Results appear as you type.</p>
+  return `<div class="empty start">
+    <h2 class="huge"><b>${data.allEntries().length}</b> words and phrases. Which one?</h2>
     <ul class="tips">
       <li><b>Pinyin</b>: no tones needed. <i>hao</i>, <i>zhong guo</i>, <i>nv</i> for nǚ all work.</li>
       <li><b>Meaning</b>: English and Italian at once. <i>citta</i> finds città.</li>
       <li><b><span lang="zh-Hans">汉字</span></b>: type a character and it switches mode on its own.</li>
     </ul>
-    <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button><a class="chip" href="#/settings">⚙️ Settings</a></div>
+    <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button><a class="chip" href="#/settings">Settings</a></div>
   </div>`;
 }
 
@@ -138,19 +137,19 @@ function sensesHTML(text, lang) {
 }
 
 function charButton(c) {
-  return `<a class="char-btn" href="#/char/${encodeURIComponent(c)}" lang="zh-Hans" aria-label="Entries containing ${c}">${c}</a>`;
+  return `<a ${fam(c, "char-btn")} href="#/char/${encodeURIComponent(c)}" lang="zh-Hans" aria-label="Entries containing ${c}">${c}</a>`;
 }
 
 function heroHTML(e) {
   if (!e.hanzi.includes("[")) {
     const parts = [...e.hanzi].map((c) => CJK.test(c) ? charButton(c) : `<span class="plain-hz">${esc(c)}</span>`);
-    return `<div class="chars">${parts.join("")}</div>`;
+    return `<div class="chars" style="--n:${[...e.hanzi].filter((c) => CJK.test(c)).length}">${parts.join("")}</div>`;
   }
   // Pattern: show it as text, then the real characters (outside placeholders) as buttons.
   const outside = e.hanzi.replace(/\[[^\]]*\]/g, "");
   const chars = [...new Set([...outside].filter((c) => CJK.test(c)))];
-  return `<div class="plain-hz" lang="zh-Hans">${fmt(e.hanzi)}</div>
-    ${chars.length ? `<div class="chars" style="margin-top:12px">${chars.map(charButton).join("")}</div>` : ""}`;
+  return `<div class="hz" lang="zh-Hans">${blocks(e.hanzi)}</div>
+    ${chars.length ? `<div class="chars" style="--n:6;margin-top:12px">${chars.map(charButton).join("")}</div>` : ""}`;
 }
 
 export function entryView(id) {
@@ -186,11 +185,11 @@ export function charView(c) {
   const list = data.entriesContaining(c);
   document.title = `${c} · Chinese Glossary`;
   const canLearn = !cd.isLoaded() || cd.hasStrokes(c);
-  return `<div class="hero"><div class="plain-hz" lang="zh-Hans" style="font-size:72px">${esc(c)}</div>
+  return `<div ${fam(c, "field hero")}><div class="field-char" lang="zh-Hans">${cd.hasStrokes(c) ? charSVG(c) : esc(c)}</div>
       ${cd.readings(c).filter((r) => r.pinyin).map((r) => `<div class="py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</div>`).join("")}
       ${canLearn ? `<p class="hint">${cd.isLoaded() ? learnStatus(c) : ""}</p>
       ${radicalLink(c) ? `<p class="hint">Radical: ${radicalLink(c)}</p>` : ""}
-      <a class="button primary" href="#/learn/char/${encodeURIComponent(c)}">✍️ Learn to write <span lang="zh-Hans">${esc(c)}</span></a>` : ""}
+      <a class="button primary" href="#/learn/char/${encodeURIComponent(c)}">${canWrite(c) ? "Practise" : "Learn to write"} <span lang="zh-Hans">${esc(c)}</span></a>` : ""}
     </div>
     <h2 class="related-title">${plural(list.length, "entry")} with <span lang="zh-Hans">${esc(c)}</span></h2>
     ${list.length ? `<div class="compact">${listHTML(list)}</div>` : "<p>None yet.</p>"}`;

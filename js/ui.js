@@ -1,5 +1,6 @@
 // Small HTML helpers shared by all tabs.
 import { sayButton } from "./sound.js";
+import { blocks } from "./family.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -17,13 +18,15 @@ export const plural = (n, word) =>
 
 export function cardHTML(e) {
   const badge = e.kind === "word" ? "" : `<span class="badge">${e.kind}</span>`;
-  return `<div class="card-wrap">${sayButton(e.hanzi, e.pinyin)}<a class="card" href="#/entry/${e.id}">
-    <div class="card-head"><span class="hz" lang="zh-Hans">${fmt(e.hanzi)}</span><span class="py">${fmt(e.pinyin)}</span></div>
+  const long = e.hanzi.includes("[") || [...e.hanzi].length > 3; // long ones: squares above the text, not beside it
+  return `<div class="card-wrap">${sayButton(e.hanzi, e.pinyin)}<a class="card${long ? " long" : ""}" href="#/entry/${e.id}">
+    <span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span>
+    <div class="card-text"><div class="py">${fmt(e.pinyin)}</div>
     <div class="meanings">
       <div class="m"><span class="lang" title="English" data-l="en">EN</span><span>${esc(e.english)}</span></div>
       <div class="m"><span class="lang" title="Italian" lang="it" data-l="it">IT</span><span lang="it">${esc(e.italian)}</span></div>
     </div>
-    <div class="meta">${badge}<span>${e.sources.map(formatSource).join(", ")}</span></div>
+    <div class="meta">${badge}<span>${e.sources.map(formatSource).join(", ")}</span></div></div>
   </a></div>`;
 }
 

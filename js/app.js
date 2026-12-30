@@ -32,6 +32,7 @@ import { renderFlags } from "./freewrite.js";
 import * as radicals from "./radicals.js";
 import * as settings from "./settings.js";
 import * as settingsPage from "./settingspage.js";
+import { paintToday, paint } from "./family.js";
 import { navigate, goBack, setRouter } from "./nav.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -60,6 +61,7 @@ function showTab(name) {
 function openSession(key, start) {
   if (sessionKey !== key) {
     sessionKey = key;
+    paint(session, null);
     start(session);
   }
   session.hidden = false;
@@ -197,7 +199,9 @@ settings.apply();
 window.addEventListener("progress-merged", () => settings.apply());
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => settings.apply());
 try {
-  await data.load("glossary.json");
+  // Radicals first: they give every character its colour.
+  await Promise.all([data.load("glossary.json"), radicals.loadRadicals().catch(() => {})]);
+  paintToday();
   glossary.init();
 } catch (err) {
   $("#results").innerHTML = `<div class="empty"><h2>Couldn't load the glossary</h2><p>${String(err.message)}</p></div>`;

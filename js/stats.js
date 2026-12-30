@@ -5,6 +5,7 @@ import * as cd from "./chardata.js";
 import { progress, today, addDays, streak } from "./store.js";
 import { goBack } from "./nav.js";
 import { esc, plural, shortDate } from "./ui.js";
+import { mini } from "./family.js";
 
 const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear", radicals: "radical questions" };
 const WEEKS = 12;
@@ -91,7 +92,7 @@ export async function render(el) {
       <h2>Activity <span class="sub">last ${WEEKS} weeks</span></h2>
       ${calendar(log)}
       <div class="stats">
-        <div class="stat"><b>${streak()}</b><span>day streak${streak() ? " 🔥" : ""}</span></div>
+        <div class="stat"><b>${streak()}</b><span>day streak</span></div>
         <div class="stat"><b>${bestStreak(log)}</b><span>best streak</span></div>
         <div class="stat"><b>${Object.keys(log).filter((d) => dayTotal(log, d) > 0).length}</b><span>days studied</span></div>
       </div>
@@ -130,7 +131,7 @@ export async function render(el) {
     ${weakest.length ? `<section class="panel">
       <h2>Your weakest characters</h2>
       <p class="sub">Tap one to practise it. Practise → any mode also starts with these.</p>
-      <div class="tiles small">${weakest.map(([c]) => `<a class="mini" lang="zh-Hans" href="#/learn/char/${encodeURIComponent(c)}">${c}</a>`).join("")}</div>
+      <div class="tiles small">${weakest.map(([c]) => mini(c, `#/learn/char/${encodeURIComponent(c)}`)).join("")}</div>
     </section>` : ""}
 
     <section class="panel">

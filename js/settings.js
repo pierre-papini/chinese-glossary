@@ -91,7 +91,7 @@ export function apply() {
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
   const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? "#141414" : "#f7f5f2";
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = dark ? "#101317" : "#ffffff";
 
   document.body.classList.toggle("show-it", setting("meanings") === "it");
   document.body.classList.toggle("show-en", setting("meanings") === "en");

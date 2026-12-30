@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Chinese Glossary</title>
   <meta name="description" content="A Mandarin glossary: search flashcards, learn to write characters, practise vocabulary.">
-  <meta name="theme-color" content="#f7f5f2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -42,33 +42,33 @@
   </div>
 
   <div id="tab-characters" class="tab" hidden>
-    <header class="tab-head"><h1>Characters <span class="sub" lang="zh-Hans">汉字 hànzì</span></h1><a class="gear" href="#/settings" aria-label="Settings">⚙️</a></header>
+    <header class="tab-head"><h1>Characters <span class="sub" lang="zh-Hans">汉字 hànzì</span></h1><a class="gear" href="#/settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a></header>
     <main id="chars-home"></main>
   </div>
 
   <div id="tab-practice" class="tab" hidden>
-    <header class="tab-head"><h1>Practice <span class="sub" lang="zh-Hans">练习 liànxí</span></h1><a class="gear" href="#/settings" aria-label="Settings">⚙️</a></header>
+    <header class="tab-head"><h1>Practice <span class="sub" lang="zh-Hans">练习 liànxí</span></h1><a class="gear" href="#/settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a></header>
     <main id="practice-home"></main>
   </div>
 
   <nav class="tabbar" aria-label="Sections">
     <a href="#/" data-tab="glossary" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <span class="tab-glyph" lang="zh-Hans" aria-hidden="true">查</span>
       <span>Glossary</span>
     </a>
     <a href="#/characters" data-tab="characters">
-      <span class="tab-glyph" lang="zh-Hans" aria-hidden="true">字</span>
+      <span class="tab-glyph" lang="zh-Hans" aria-hidden="true">写</span>
       <span>Characters</span>
     </a>
     <a href="#/practice" data-tab="practice">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>
+      <span class="tab-glyph" lang="zh-Hans" aria-hidden="true">练</span>
       <span>Practice</span>
     </a>
   </nav>
 
   <section id="login" class="login" hidden aria-modal="true" role="dialog" aria-labelledby="login-title">
     <div class="login-box">
-      <div class="login-logo" lang="zh-Hans" aria-hidden="true">词</div>
+      <div class="login-logo fam can" lang="zh-Hans" aria-hidden="true">词</div>
       <h1 id="login-title">Chinese Glossary</h1>
       <form id="login-form">
         <label for="login-user">Username</label>

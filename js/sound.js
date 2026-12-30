@@ -36,6 +36,8 @@ const SAY_SLASH = {
   "你想吃/喝什么": "你想吃什么，你想喝什么",
 };
 
+export const SPEAKER = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/></svg>';
+
 export const supported = () => "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
 
 export function spokenText(hanzi, pinyin = "") {
@@ -45,7 +47,7 @@ export function spokenText(hanzi, pinyin = "") {
 
 export function sayButton(hanzi, pinyin, cls = "") {
   const text = supported() ? spokenText(hanzi, pinyin) : "";
-  return text ? `<button type="button" class="say ${cls}" data-say="${esc(text)}" aria-label="Listen to ${esc(pinyin || hanzi)}">🔊</button>` : "";
+  return text ? `<button type="button" class="say ${cls}" data-say="${esc(text)}" aria-label="Listen to ${esc(pinyin || hanzi)}">${SPEAKER}</button>` : "";
 }
 
 // Mainland Mandarin only, then Taiwan; never zh-HK (that's Cantonese). Apple's

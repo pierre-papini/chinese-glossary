@@ -13,11 +13,12 @@ import { createWriter, quiz } from "./writer.js";
 import { goBack, navigate } from "./nav.js";
 import { esc, plural, formatSource } from "./ui.js";
 import { accountHTML } from "./sync.js";
-import { sayButton, speak, autoplay, spokenText, supported } from "./sound.js";
+import { sayButton, speak, autoplay, spokenText, supported, SPEAKER } from "./sound.js";
 import { setting, hintAfter, hintText } from "./settings.js";
+import { blocks, goalHTML } from "./family.js";
 
 const MAX_DRAW_CHARS = 6;
-const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi ✍️", both: "Both", listen: "Listen 🎧" };
+const ANSWERS = { pinyin: "Pinyin", hanzi: "Hanzi", both: "Both", listen: "Listen" };
 const LISTEN = { pinyin: "Type the pinyin", meaning: "Pick the meaning" };
 const SLOW = 0.5;
 
@@ -94,13 +95,9 @@ export async function renderHome(el) {
   const due = pool(["@due"], "pinyin").length;
 
   el.innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${done}</b><span>of ${goal} today</span></div>
-      <div class="stat"><b>${streak()}</b><span>day streak${streak() ? " 🔥" : ""}</span></div>
-      <div class="stat"><b>${Object.keys(p.vocab).length}</b><span>words practised</span></div>
-    </div>
-    <a class="stats-link" href="#/stats">📊 All stats</a>
-    <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (100 * done) / goal)}%"></div></div>
+    <div class="score-line"><b>${done}</b><span>of ${goal} words today</span></div>
+    ${goalHTML(done, goal)}
+    <p class="under"><span><b>${streak()}</b> day streak</span><span><b>${Object.keys(p.vocab).length}</b> words practised</span><a href="#/stats">All stats</a></p>
 
     <section class="panel">
       <h2>Answer with</h2>
@@ -266,8 +263,8 @@ function listenPrompt(s) {
   const text = esc(spokenText(e.hanzi, e.pinyin));
   body(s).innerHTML = `
     <div class="prompt listen">
-      <button type="button" class="play" data-say="${text}" aria-label="Play again">🔊</button>
-      <button type="button" class="button slow" data-say="${text}" data-rate="${SLOW}">🐢 Slowly</button>
+      <button type="button" class="play" data-say="${text}" aria-label="Play again">${SPEAKER}</button>
+      <button type="button" class="button slow" data-say="${text}" data-rate="${SLOW}">Slowly</button>
       <div class="shape">${e.kind === "phrase" ? "A phrase" : "A word"}. Tap to hear it again.</div>
     </div>
     <div class="phase"></div>`;
@@ -409,7 +406,7 @@ function finish(s, pinyinResult) {
   phase(s).innerHTML = `
     <div class="verdict ${cls}">${headline}</div>
     <div class="card-wrap">${sayButton(e.hanzi, e.pinyin)}<a class="answer-card" href="#/entry/${e.id}">
-      <span class="hz" lang="zh-Hans">${esc(e.hanzi)}</span>
+      <span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span>
       <span class="py">${esc(e.pinyin)}</span>
       ${listening ? `<span class="answer-meaning">${esc(e.english)}<br><span class="sub" lang="it">${esc(e.italian)}</span></span>` : ""}
     </a></div>

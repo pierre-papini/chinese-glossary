@@ -13,9 +13,10 @@ import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
 import { sayButton, autoplay } from "./sound.js";
 import { hintAfter, hintText } from "./settings.js";
+import { fam, mini, mapHTML, paint, paintToday, blocks } from "./family.js";
 import { reminderHTML } from "./backup.js";
 import { freeStep, flagsLink } from "./freewrite.js";
-import { panelHTML as radicalsPanel, radicalLink, loadRadicals } from "./radicals.js";
+import { panelHTML as radicalsPanel, radicalLink, loadRadicals, charSVG } from "./radicals.js";
 
 // ---------- queue logic ----------
 
@@ -79,7 +80,7 @@ const pinyinShort = (c) => cd.pinyinOf(c).split(/[,/]/)[0].trim();
 function tile(c, { swappable = false } = {}) {
   const done = learned(c);
   return `<div class="tile-wrap">
-    <a class="tile${done ? " done" : ""}" href="#/learn/char/${encodeURIComponent(c)}">
+    <a ${fam(c, "tile")} href="#/learn/char/${encodeURIComponent(c)}">
       <span class="tile-hz" lang="zh-Hans">${c}</span><span class="tile-py">${esc(pinyinShort(c))}</span>
       ${done ? '<span class="tick" aria-label="learned">✓</span>' : ""}
     </a>
@@ -95,6 +96,7 @@ export async function renderHome(el) {
   await loadRadicals().catch(() => {});
   const p = progress();
   const picks = todaysPicks();
+  paintToday();
   const left = picks.filter((c) => !learned(c));
   const due = dueChars();
   const total = cd.ranking().length;
@@ -104,13 +106,10 @@ export async function renderHome(el) {
   const periodic = periodicReviews();
 
   el.innerHTML = `
-    <div class="stats">
-      <div class="stat"><b>${learnedCount}</b><span>of ${total} learned</span></div>
-      <div class="stat"><b>${st}</b><span>day streak${st ? " 🔥" : ""}</span></div>
-      <div class="stat"><b>${doneToday("chars") + doneToday("charReviews")}</b><span>done today</span></div>
-    </div>
-    <div class="bar-track"><div class="bar-fill" style="width:${(100 * learnedCount) / Math.max(1, total)}%"></div></div>
-    <a class="stats-link" href="#/stats">📊 All stats</a>
+    <div class="score-line"><b>${learnedCount}</b><span>of ${total} characters learned</span></div>
+    ${mapHTML(cd.ranking())}
+    <p class="under"><span><b>${st}</b> day streak</span><span><b>${doneToday("chars") + doneToday("charReviews")}</b> done today</span><a href="#/stats">All stats</a></p>
+    <p class="sub map-key">One square per character, coloured by radical. It fills in when you learn to write it.</p>
 
     ${periodic.filter((r) => r.open).map(periodicPanel).join("")}
 
@@ -127,10 +126,10 @@ export async function renderHome(el) {
       <h2>Reviews</h2>
       ${due.length
         ? `<p class="sub">${plural(due.length, "character")} due. You draw each one from memory.</p>
-           <div class="tiles small">${due.slice(0, 12).map((c) => `<span class="mini" lang="zh-Hans">${c}</span>`).join("")}${due.length > 12 ? `<span class="mini more-n">+${due.length - 12}</span>` : ""}</div>
+           <div class="tiles small">${due.slice(0, 12).map((c) => mini(c)).join("")}${due.length > 12 ? `<span class="mini more-n">+${due.length - 12}</span>` : ""}</div>
            <a class="button primary block-btn" href="#/learn/review">Start reviews</a>`
         : `<p class="sub">Nothing due.${next ? ` Next: ${plural(next.count, "character")} ${relativeDay(daysBetween(today(), next.due))}.` : " Learn some characters first."}</p>`}
-      ${periodic.filter((r) => !r.open).map((r) => `<p class="sub periodic-next">${r.icon} ${esc(r.nextText)}</p>`).join("")}
+      ${periodic.filter((r) => !r.open).map((r) => `<p class="sub periodic-next">${esc(r.nextText)}</p>`).join("")}
     </section>
 
     <section class="panel">
@@ -138,7 +137,7 @@ export async function renderHome(el) {
       ${learnedCount
         ? `<p class="sub">Your ${plural(learnedCount, "learned character")}, weakest first${learnedCount > PRACTICE_SIZE ? `, ${PRACTICE_SIZE} at a time` : ""}. Extra practice never delays a review; if one goes badly, it comes back tomorrow.</p>
            <div class="modes">${PRACTICE_MODES.map(([m, icon, name, what]) =>
-             `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon" aria-hidden="true">${icon}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>${flagsLink()}`
+             `<a class="mode" href="#/learn/practice/${m}"><span class="mode-icon fam" style="--h:${icon[1]}" lang="zh-Hans" aria-hidden="true">${icon[0]}</span><span><b>${name}</b><span class="sub">${what}</span></span></a>`).join("")}</div>${flagsLink()}`
         : '<p class="sub">Learn a few characters first, then practise them here in five ways.</p>'}
     </section>
 
@@ -155,7 +154,7 @@ export async function renderHome(el) {
     const grid = ev.target.querySelector(".all-grid");
     if (ev.target.open && grid.dataset.lazy) {
       grid.innerHTML = cd.ranking().map((c) =>
-        `<a class="mini${learned(c) ? " done" : ""}" href="#/learn/char/${encodeURIComponent(c)}" lang="zh-Hans">${c}</a>`).join("");
+        mini(c, `#/learn/char/${encodeURIComponent(c)}`)).join("");
       delete grid.dataset.lazy;
     }
   });
@@ -172,11 +171,11 @@ export async function renderHome(el) {
 
 const PRACTICE_SIZE = 10;
 const PRACTICE_MODES = [
-  ["fade", "✍️", "Copy it 3 times", "With the outline, a faint outline, then a blank box"],
-  ["draw", "🧠", "Draw from the meaning", "See the pinyin and meaning, write the character"],
-  ["free", "🖊️", "Write freely", "Write the whole character, then get stars and tips"],
-  ["read", "👀", "Read it", "See the character, pick its pinyin and meaning"],
-  ["paper", "📝", "Paper mode", "Write it on paper or a whiteboard, then check yourself"],
+  ["fade", ["抄", 41], "Copy it 3 times", "With the outline, a faint outline, then a blank box"],
+  ["draw", ["想", 20], "Draw from the meaning", "See the pinyin and meaning, write the character"],
+  ["free", ["写", 262], "Write freely", "Write the whole character, then get stars and tips"],
+  ["read", ["读", 215], "Read it", "See the character, pick its pinyin and meaning"],
+  ["paper", ["纸", 325], "Paper mode", "Write it on paper or a whiteboard, then check yourself"],
 ];
 
 // Higher = weaker: forgotten often, low ease, recent struggles.
@@ -279,7 +278,7 @@ function periodicPanel(r) {
   const left = r.chars.filter((c) => !r.seen.includes(c)).length;
   const started = left < r.chars.length;
   return `<section class="panel periodic">
-      <h2>${r.icon} ${esc(r.title)}</h2>
+      <h2>${esc(r.title)}</h2>
       <p class="sub">${esc(r.what)}</p>
       ${started ? `<div class="bar-track"><div class="bar-fill" style="width:${(100 * (r.chars.length - left)) / r.chars.length}%"></div></div>
         <p class="sub">${r.chars.length - left} of ${r.chars.length} done, ${left} to go.</p>` : ""}
@@ -354,6 +353,7 @@ function bar(s) {
 
 function next(s) {
   bar(s);
+  paint(s.el, null);
   if (s.i >= s.queue.length) return summary(s);
   const c = s.queue[s.i];
   if (s.mode === "review") return reviewStep(s, c);
@@ -396,9 +396,9 @@ function lookStep(s, c) {
   const parts = [...(info.decomposition ?? "")].filter((x) => /[㐀-鿿]/.test(x) && x !== c);
   const words = data.entriesContaining(c).filter((e) => e.hanzi !== c).slice(0, 6);
   const used = cd.usageCount(c);
+  paint(s.el, c);
   body(s).innerHTML = `${stepDots(0)}
-    <div class="look-char" lang="zh-Hans">${c}</div>
-    ${meaningLines(c)}
+    <div ${fam(c, "field")}><div class="field-char" lang="zh-Hans">${charSVG(c)}</div>${meaningLines(c)}</div>
     <div class="facts">
       <div><b>Strokes</b> ${strokeCount(c)}</div>
       ${info.radical && info.radical !== c ? `<div><b>Radical</b> ${radicalLink(c) || partLabel(info.radical)}</div>` : ""}
@@ -407,7 +407,7 @@ function lookStep(s, c) {
       <div><b>In your cards</b> ${plural(used, "entry")}</div>
     </div>
     ${words.length ? `<h3 class="sec">In your words</h3><div class="words">${words.map((e) =>
-      `<a class="word" href="#/entry/${e.id}"><span lang="zh-Hans">${esc(e.hanzi)}</span> <span class="py">${esc(e.pinyin)}</span> <span class="sub">${esc(e.english)}</span></a>`).join("")}</div>` : ""}
+      `<a class="word" href="#/entry/${e.id}"><span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span> <span class="py">${esc(e.pinyin)}</span> <span class="sub">${esc(e.english)}</span></a>`).join("")}</div>` : ""}
     <div class="actions">
       <button type="button" class="button primary" data-go>Watch the strokes →</button>
       ${s.practiceOnly ? "" : '<button type="button" class="button ghost" data-known>I already know it: test me</button>'}
@@ -470,6 +470,7 @@ async function traceStep(s, c) {
 
 // 4. Recall (also used for "I already know it")
 async function recallStep(s, c, { knownTest = false } = {}) {
+  paint(s.el, null); // no family colour while you draw from memory
   body(s).innerHTML = `${stepDots(3)}
     <p class="instr">${knownTest ? "Prove it: draw it from memory." : "Now from memory. No outline."}
       <span class="py">${esc(pinyinShort(c))}</span> · <span class="sub">${esc(cd.readings(c)[0].english)}</span> ${sayButton(c, cd.pinyinOf(c))}</p>
@@ -575,6 +576,7 @@ async function reviewStep(s, c) {
 
 // Practice 1: copy it 3 times, with less help each time. Graded on the last one.
 async function fadeStep(s, c) {
+  paint(s.el, c);
   const rounds = [
     { name: "Outline", say: "1 of 3: trace the outline.", outline: true, faint: false, hint: 1 },
     { name: "Faint", say: "2 of 3: again, with a faint outline.", outline: true, faint: true, hint: 2 },
@@ -645,10 +647,11 @@ function distractors(c, n = 3) {
 }
 
 function readStep(s, c) {
+  paint(s.el, c);
   const options = [c, ...distractors(c)].sort(() => Math.random() - 0.5);
   body(s).innerHTML = `
     <p class="instr">What's this character?</p>
-    <div class="look-char" lang="zh-Hans">${c}</div>
+    <div ${fam(c, "field")}><div class="field-char" lang="zh-Hans">${charSVG(c, false)}</div></div>
     <div class="options">${options.map((x) =>
       `<button type="button" class="button opt" data-opt="${x}"><span class="py">${esc(pinyinShort(x))}</span><span>${esc(shortMeaning(x))}</span></button>`).join("")}</div>
     <div class="read-more" hidden>${meaningLines(c)}</div>
@@ -722,7 +725,7 @@ function summary(s) {
   body(s).innerHTML = `<div class="empty">
       <div class="big" lang="zh-Hans">完成</div>
       <h2>Done! <span class="sub">完成 wánchéng</span></h2>
-      <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item"><span lang="zh-Hans">${c}</span>${emoji[g] ?? `${g}★`}</span>`).join("")}</div>
+      <div class="summary">${s.results.map(([c, g]) => `<span class="sum-item">${mini(c)}${emoji[g] ?? `${g}★`}</span>`).join("")}</div>
       <p>${s.mode === "review" ? "Reviews done." : s.mode === "practice" ? `${plural(s.results.length, "character")} practised.` : s.mode === "week" ? "Sunday review done. See you next week!" : s.mode === "month" ? "Month reviewed. 一个月了 yí ge yuè le!" : `${plural(s.results.length, "character")} learned.`} Streak: ${streak()} 🔥</p>
       <button type="button" class="button primary" data-act="close2">Back to Characters</button>
     </div>`;
