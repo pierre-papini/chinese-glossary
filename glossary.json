@@ -1439,7 +1439,7 @@
    "order": 351,
    "topic": "drinks",
    "hsk": {
-    "classic": 4,
+    "classic": 3,
     "new": 5
    }
   },
@@ -2082,7 +2082,7 @@
    "order": 293,
    "topic": "drinks",
    "hsk": {
-    "classic": 3,
+    "classic": 4,
     "new": 3
    }
   },
@@ -2500,7 +2500,7 @@
    "order": 313,
    "topic": "food",
    "hsk": {
-    "classic": 3,
+    "classic": 2,
     "new": 1
    }
   },
@@ -2723,7 +2723,7 @@
    "order": 322,
    "topic": "shopping",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 3
    }
   },
@@ -2954,7 +2954,7 @@
    "order": 257,
    "topic": "school",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 7
    }
   },
@@ -3001,7 +3001,7 @@
    "order": 258,
    "topic": "school",
    "hsk": {
-    "classic": 4,
+    "classic": 3,
     "new": 2
    }
   },
@@ -3260,7 +3260,7 @@
    "order": 270,
    "topic": "school",
    "hsk": {
-    "classic": 3,
+    "classic": 2,
     "new": 6
    }
   },
@@ -3420,6 +3420,7 @@
    "order": 137,
    "topic": "talking",
    "hsk": {
+    "classic": 1,
     "new": 1
    }
   },
@@ -3551,7 +3552,7 @@
    "order": 281,
    "topic": "food",
    "hsk": {
-    "classic": 3,
+    "classic": 4,
     "new": 3
    }
   },
@@ -3989,7 +3990,7 @@
    "order": 224,
    "topic": "numbers",
    "hsk": {
-    "classic": 4,
+    "classic": 5,
     "new": 2
    }
   },
@@ -4062,6 +4063,7 @@
    "order": 227,
    "topic": "numbers",
    "hsk": {
+    "classic": 1,
     "new": 1
    }
   },
@@ -4973,7 +4975,7 @@
    "order": 196,
    "topic": "countries",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 5
    }
   },
@@ -5497,7 +5499,7 @@
    "order": 105,
    "topic": "countries",
    "hsk": {
-    "classic": 4,
+    "classic": 3,
     "new": 1
    }
   },
@@ -5652,7 +5654,7 @@
    "order": 144,
    "topic": "people",
    "hsk": {
-    "classic": 1,
+    "classic": 2,
     "new": 1
    }
   },
@@ -6669,7 +6671,7 @@
    "order": 111,
    "topic": "dates",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 2
    }
   },
@@ -7033,6 +7035,7 @@
    "order": 130,
    "topic": "grammar",
    "hsk": {
+    "classic": 1,
     "new": 1
    }
   },
@@ -7563,7 +7566,7 @@
    "order": 69,
    "topic": "dates",
    "hsk": {
-    "classic": 2,
+    "classic": 1,
     "new": 1
    }
   },
@@ -7585,7 +7588,7 @@
    "order": 70,
    "topic": "numbers",
    "hsk": {
-    "classic": 1,
+    "classic": 2,
     "new": 1
    }
   },
@@ -7796,7 +7799,7 @@
    "order": 81,
    "topic": "describing",
    "hsk": {
-    "classic": 4,
+    "classic": 2,
     "new": 1
    }
   },
@@ -7917,7 +7920,7 @@
    "order": 88,
    "topic": "dates",
    "hsk": {
-    "classic": 1,
+    "classic": 2,
     "new": 1
    }
   },
@@ -9667,7 +9670,6 @@
    "order": 641,
    "topic": "time",
    "hsk": {
-    "classic": 3,
     "new": 2
    }
   },
@@ -9802,7 +9804,7 @@
    "order": 646,
    "topic": "travel",
    "hsk": {
-    "classic": 2,
+    "classic": 3,
     "new": 2
    }
   },
@@ -10435,7 +10437,7 @@
    "order": 611,
    "topic": "feelings",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 2
    }
   },
@@ -11274,6 +11276,7 @@
    "order": 577,
    "topic": "grammar",
    "hsk": {
+    "classic": 2,
     "new": 1
    }
   },
@@ -11785,6 +11788,7 @@
    "order": 521,
    "topic": "fun",
    "hsk": {
+    "classic": 5,
     "new": 4
    }
   },
@@ -11824,10 +11828,7 @@
     "chinese2/n"
    ],
    "order": 523,
-   "topic": "fun",
-   "hsk": {
-    "classic": 5
-   }
+   "topic": "fun"
   },
   {
    "id": 546,
@@ -12903,7 +12904,7 @@
    "order": 448,
    "topic": "grammar",
    "hsk": {
-    "classic": 3,
+    "classic": 2,
     "new": 2
    }
   },
@@ -13866,7 +13867,6 @@
    "order": 434,
    "topic": "fun",
    "hsk": {
-    "classic": 2,
     "new": 6
    }
   },
@@ -13888,7 +13888,10 @@
     "chinese2/k"
    ],
    "order": 435,
-   "topic": "fun"
+   "topic": "fun",
+   "hsk": {
+    "classic": 2
+   }
   },
   {
    "id": 642,
@@ -13909,7 +13912,6 @@
    "order": 436,
    "topic": "fun",
    "hsk": {
-    "classic": 5,
     "new": 2
    }
   },
@@ -14149,7 +14151,6 @@
    "order": 912,
    "topic": "home",
    "hsk": {
-    "classic": 4,
     "new": 2
    }
   },
@@ -14219,7 +14220,7 @@
    "order": 914,
    "topic": "talking",
    "hsk": {
-    "classic": 2,
+    "classic": 3,
     "new": 1
    }
   },
@@ -14266,7 +14267,7 @@
    "order": 788,
    "topic": "travel",
    "hsk": {
-    "classic": 3,
+    "classic": 2,
     "new": 5
    }
   },
@@ -14350,6 +14351,7 @@
    "order": 885,
    "topic": "numbers",
    "hsk": {
+    "classic": 5,
     "new": 4
    }
   },
@@ -14413,7 +14415,7 @@
    "order": 672,
    "topic": "actions",
    "hsk": {
-    "classic": 4,
+    "classic": 2,
     "new": 1
    }
   },
@@ -14521,7 +14523,7 @@
    "order": 892,
    "topic": "shopping",
    "hsk": {
-    "classic": 5,
+    "classic": 4,
     "new": 1
    }
   },
@@ -14658,7 +14660,7 @@
    "order": 800,
    "topic": "grammar",
    "hsk": {
-    "classic": 3,
+    "classic": 2,
     "new": 2
    }
   },
@@ -14967,7 +14969,7 @@
    "order": 904,
    "topic": "nature",
    "hsk": {
-    "classic": 3,
+    "classic": 4,
     "new": 2
    }
   },
@@ -15325,6 +15327,7 @@
    "order": 863,
    "topic": "people",
    "hsk": {
+    "classic": 5,
     "new": 4
    }
   },
@@ -15369,6 +15372,7 @@
    "order": 865,
    "topic": "time",
    "hsk": {
+    "classic": 4,
     "new": 2
    }
   },
@@ -15630,7 +15634,7 @@
    "order": 875,
    "topic": "greetings",
    "hsk": {
-    "classic": 4,
+    "classic": 5,
     "new": 3
    }
   },
@@ -15937,7 +15941,7 @@
    "order": 830,
    "topic": "numbers",
    "hsk": {
-    "classic": 6,
+    "classic": 4,
     "new": 3
    }
   },
@@ -16304,7 +16308,7 @@
    "order": 846,
    "topic": "nature",
    "hsk": {
-    "classic": 4,
+    "classic": 5,
     "new": 3
    }
   },
@@ -16748,7 +16752,7 @@
    "order": 807,
    "topic": "travel",
    "hsk": {
-    "classic": 1
+    "classic": 2
    }
   },
   {
@@ -16793,7 +16797,7 @@
    "order": 706,
    "topic": "actions",
    "hsk": {
-    "classic": 4,
+    "classic": 3,
     "new": 1
    }
   },
@@ -17033,7 +17037,7 @@
    "order": 821,
    "topic": "describing",
    "hsk": {
-    "classic": 3,
+    "classic": 4,
     "new": 2
    }
   },
@@ -17479,7 +17483,7 @@
    "order": 779,
    "topic": "talking",
    "hsk": {
-    "classic": 1,
+    "classic": 2,
     "new": 1
    }
   },
@@ -17729,7 +17733,7 @@
    "order": 791,
    "topic": "places",
    "hsk": {
-    "classic": 4,
+    "classic": 2,
     "new": 2
    }
   },
@@ -18096,7 +18100,7 @@
    "order": 743,
    "topic": "greetings",
    "hsk": {
-    "classic": 2,
+    "classic": 3,
     "new": 2
    }
   },
@@ -19207,7 +19211,7 @@
    "order": 655,
    "topic": "numbers",
    "hsk": {
-    "classic": 2,
+    "classic": 3,
     "new": 2
    }
   },
@@ -19571,7 +19575,6 @@
    "order": 676,
    "topic": "time",
    "hsk": {
-    "classic": 5,
     "new": 3
    }
   },
@@ -19849,7 +19852,6 @@
    "order": 918,
    "topic": "numbers",
    "hsk": {
-    "classic": 4,
     "new": 2
    }
   },
@@ -20258,6 +20260,7 @@
    "order": 938,
    "topic": "travel",
    "hsk": {
+    "classic": 4,
     "new": 2
    }
   },

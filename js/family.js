@@ -9,6 +9,7 @@
 // solid), --tint, --ink and --edge. Yellows (.sun) are bright with dark text: a dark yellow is mud.
 // Never colour a prompt by its answer: the colour gives away the radical.
 import { progress } from "./store.js";
+import { EDITION } from "./edition.js";
 
 const CJK = /[㐀-䶿一-鿿豈-﫿⺀-⻿]/;
 const hues = new Map();
@@ -70,7 +71,7 @@ export function mapHTML(chars) {
 export const goalHTML = (done, goal) => `<div class="goal" style="--n:${goal > 25 ? 25 : goal}" role="img" aria-label="${done} of ${goal}">${Array.from({ length: goal }, (_, i) => `<i${i < done ? ' class="on"' : ""}></i>`).join("")}</div>`;
 
 export function paintToday() {
-  const h = (progress().daily?.picks ?? []).map((c) => hues.get(c)).find((x) => x !== undefined && !isYellow(x)); // yellow is too pale for buttons and big numbers on white
+  const h = EDITION.hue ?? (progress().daily?.picks ?? []).map((c) => hues.get(c)).find((x) => x !== undefined && !isYellow(x)); // yellow is too pale for buttons and big numbers on white
   if (h === undefined) document.documentElement.style.removeProperty("--h");
   else document.documentElement.style.setProperty("--h", h);
 }

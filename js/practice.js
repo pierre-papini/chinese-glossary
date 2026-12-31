@@ -14,6 +14,7 @@ import { createWriter, quiz } from "./writer.js";
 import { goBack, navigate } from "./nav.js";
 import { esc, plural } from "./ui.js";
 import { accountHTML } from "./sync.js";
+import { EDITION } from "./edition.js";
 import { sayButton, speak, autoplay, spokenText, supported, SPEAKER } from "./sound.js";
 import { setting, hintAfter, hintText } from "./settings.js";
 import { blocks, goalHTML, fam } from "./family.js";
@@ -145,12 +146,13 @@ function mixHTML(st) {
     ${answerPanel(st)}
     <section class="panel">
       <h2>Which words</h2>
-      <p class="sub">${st.answer === "listen" ? "Shuffled, because listening is extra practice." : "Always a smart mix: words due for review and recent mistakes, with new words in between, the latest you added first."}</p>
+      <p class="sub">${st.answer === "listen" ? "Shuffled, because listening is extra practice." : `Always a smart mix: words due for review and recent mistakes, with new words in between, ${EDITION.text.newWords}.`}</p>
       <div class="chips left">
-        ${chip("@all", "All")}${chip("@newest", "Newest")}${chip("@due", "Due")}${chip("@mistakes", "Mistakes")}
+        ${chip("@all", "All")}${EDITION.own ? chip("@newest", "Newest") : ""}${chip("@due", "Due")}${chip("@mistakes", "Mistakes")}
       </div>
-      ${fold("By when you added them", "1 is the first word you ever added. Pick one group or more.", "#", blocksNewestFirst.map((b) => chip(`#${b}`, blockName(b, total))).join(""))}
-      ${fold("By HSK level", "The official exam levels. Pick one or more.", "hsk", [...levels(), 0].map((l) => chip(`hsk${l}`, levelName(l))).join(""))}
+      ${EDITION.levels ? `<div class="chips left">${levels().map((l) => chip(`hsk${l}`, levelName(l))).join("")}</div>` : ""}
+      ${EDITION.own ? fold("By when you added them", "1 is the first word you ever added. Pick one group or more.", "#", blocksNewestFirst.map((b) => chip(`#${b}`, blockName(b, total))).join("")) : ""}
+      ${EDITION.own ? fold("By HSK level", "The official exam levels. Pick one or more.", "hsk", [...levels(), 0].map((l) => chip(`hsk${l}`, levelName(l))).join("")) : ""}
     </section>
     ${accountHTML()}
 
@@ -206,10 +208,12 @@ function shuffle(a) {
 }
 
 // The smart mix. Reviews: words due (longest overdue first), then recent mistakes.
-// After every 3 of them, one new word, the latest added first, so a pile of reviews
+// After every 3 of them, one new word (your own flashcards: the latest added first;
+// HSK edition: level by level from where you started), so a pile of reviews
 // never blocks new words. Then everything else, shuffled.
 // Listening: all shuffled (it doesn't change what's due or seen).
 const REVIEWS_PER_NEW = 3;
+const newRank = (e) => (EDITION.levels ? e.order + (levelOf(e) < setting("start") ? 1e6 : 0) : -e.order);
 
 export function buildQueue(list, recent = [], listen = false, p = progress()) {
   const avoid = new Set(recent);
@@ -219,7 +223,7 @@ export function buildQueue(list, recent = [], listen = false, p = progress()) {
   const rec = (e) => p.vocab[e.id];
   const due = list.filter((e) => rec(e)?.due <= t).sort((a, b) => (rec(a).due < rec(b).due ? -1 : rec(a).due > rec(b).due ? 1 : 0));
   const slips = shuffle(list.filter((e) => rec(e)?.due > t && isMistake(rec(e))));
-  const fresh = list.filter((e) => !rec(e)).sort((a, b) => b.order - a.order);
+  const fresh = list.filter((e) => !rec(e)).sort((a, b) => newRank(a) - newRank(b));
   const rest = shuffle(list.filter((e) => rec(e)?.due > t && !isMistake(rec(e))));
   const reviews = [...due, ...slips];
   const mix = [];

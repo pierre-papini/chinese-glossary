@@ -28,6 +28,11 @@ const SAY_AS = {
   "便 pián": "骈",
   "相 xiàng": "向",
   "舍 shè": "射",
+  "只 zhǐ": "纸",
+  "地 de": "的",
+  "应 yīng": "婴",
+  "调 tiáo": "条",
+  "假 jià": "架",
 };
 
 // "a/b" entries, written out as they'd be said.

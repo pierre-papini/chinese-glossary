@@ -10,6 +10,7 @@ import { progress, save, logActivity } from "./store.js";
 import { createWriter, quiz } from "./writer.js";
 import { sayButton, autoplay } from "./sound.js";
 import { goBack } from "./nav.js";
+import { EDITION } from "./edition.js";
 import { setFamilies, mini, canWrite, paint, sun } from "./family.js";
 import { esc, plural } from "./ui.js";
 
@@ -33,7 +34,7 @@ const short = (text) => text.split(/[;,]/)[0].trim();
 // "氵 water · acqua" as a link, for the character pages.
 export function radicalLink(c) {
   const g = radicalOf(c);
-  return g ? `<a class="rad-link fam${sun(g.ok)}" style="--h:${g.ok}" href="#/radical/${encodeURIComponent(g.id)}"><span lang="zh-Hans" class="rad-link-hz">${g.id}</span> ${g.emoji} ${esc(short(g.english))} · <span lang="it">${esc(short(g.italian))}</span></a>` : "";
+  return g ? `<a class="rad-link fam${sun(g.ok)}" style="--h:${g.ok}" href="#/radical/${encodeURIComponent(g.id)}"><span lang="zh-Hans" class="rad-link-hz">${g.id}</span> ${g.emoji} ${esc(short(g.english))}<span lang="it"> · ${esc(short(g.italian))}</span></a>` : "";
 }
 
 // A character drawn from its stroke data, with the radical's strokes in colour.
@@ -72,8 +73,8 @@ export async function renderList(el) {
   el.querySelector(".stats-page").innerHTML = `
     <p class="sub">The parts that give a character its meaning: 亻 rén (person) in 你 and 他, 氵 (water) in 河 and 洗. Knowing them helps you guess meanings and remember how to write a character.</p>
     <a class="button primary block-btn" href="#/radicals/quiz">Radical quiz: 10 questions</a>
-    <div class="rad-grid">${fromClass.map(tile).join("")}</div>
-    <h2 class="sec">More in your characters <span class="sub">most used first</span></h2>
+    ${fromClass.length ? `<div class="rad-grid">${fromClass.map(tile).join("")}</div>
+    <h2 class="sec">More in your characters <span class="sub">most used first</span></h2>` : ""}
     <div class="rad-grid">${others.map(tile).join("")}</div>`;
 }
 
@@ -102,7 +103,7 @@ export async function renderOne(el, id) {
       <div class="writer-wrap"><div class="writer"></div></div>
       <p class="feedback-line" aria-live="polite"></p>
       <div class="actions row"><button type="button" class="button" data-replay>▶ Play again</button><button type="button" class="button" data-try>Try it</button></div>` : ""}
-    <h3 class="sec">In your characters <span class="sub">${plural(g.main.length, "character")}, radical in colour</span></h3>
+    <h3 class="sec">${EDITION.own ? "In your characters" : "Characters with it"} <span class="sub">${plural(g.main.length, "character")}, radical in colour</span></h3>
     <div class="rad-chars">${g.main.map((c) => `<a class="rad-char fam${sun(g.ok)}${canWrite(c) ? " can" : ""}" style="--h:${g.ok}" href="#/char/${encodeURIComponent(c)}" aria-label="${c}">${charSVG(c)}<span class="sub">${esc(cd.pinyinOf(c).split(/[,/]/)[0])}</span></a>`).join("")}</div>
     ${g.also.length ? `<h3 class="sec">Also has it as a part</h3><div class="tiles small">${g.also.map((c) => mini(c, `#/char/${encodeURIComponent(c)}`)).join("")}</div>` : ""}`;
   autoplay(body.querySelector(".rad-hero"));
@@ -206,7 +207,7 @@ export async function startQuiz(el) {
       if (chosen.right) right++;
       const r = body.querySelector(".result");
       r.hidden = false;
-      r.innerHTML = `<p><b>${chosen.right ? "✓ Right!" : "✗ Not this time."}</b> <span lang="zh-Hans">${q.g.id}</span> ${esc(q.g.name)} ${esc(q.g.pinyin)}: ${esc(q.g.english)} · <span lang="it">${esc(q.g.italian)}</span></p>
+      r.innerHTML = `<p><b>${chosen.right ? "✓ Right!" : "✗ Not this time."}</b> <span lang="zh-Hans">${q.g.id}</span> ${esc(q.g.name)} ${esc(q.g.pinyin)}: ${esc(q.g.english)}<span lang="it"> · ${esc(q.g.italian)}</span></p>
         <p class="sub">${esc(q.g.note)}</p>
         <button type="button" class="button primary block-btn">${i + 1 < qs.length ? "Next →" : "Finish"}</button>`;
       r.querySelector("button").onclick = () => { i++; next(); };
@@ -221,7 +222,7 @@ export function panelHTML() {
   const n = radicals?.length;
   return `<section class="panel">
       <h2>Radicals <span class="sub" lang="zh-Hans">部首 bùshǒu</span></h2>
-      <p class="sub">The building blocks of characters, like 亻 in 你 and 他: what they mean, how to write them, where they appear.${n ? ` 10 from your class and ${n - 10} more.` : ""}</p>
+      <p class="sub">The building blocks of characters, like 亻 in 你 and 他: what they mean, how to write them, where they appear.${n && EDITION.own ? ` 10 from your class and ${n - 10} more.` : ""}</p>
       <div class="actions row"><a class="button" href="#/radicals">See them</a><a class="button" href="#/radicals/quiz">Quiz</a></div>
     </section>`;
 }

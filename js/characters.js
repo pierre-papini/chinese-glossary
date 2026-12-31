@@ -11,6 +11,7 @@ import { createWriter, quiz, strokeCount } from "./writer.js";
 import { goBack } from "./nav.js";
 import { esc, plural, relativeDay, shortDate } from "./ui.js";
 import { accountHTML } from "./sync.js";
+import { EDITION } from "./edition.js";
 import { sayButton, autoplay } from "./sound.js";
 import { hintAfter, hintText } from "./settings.js";
 import { fam, mini, mapHTML, paint, paintToday, blocks } from "./family.js";
@@ -40,6 +41,15 @@ export function todaysPicks() {
     save();
   }
   return p.daily.picks;
+}
+
+// "Start from" changed (HSK edition): new picks, keeping what you've already learned today.
+export function repick() {
+  const p = progress();
+  if (p.daily?.date !== today()) return;
+  const done = p.daily.picks.filter(learned);
+  p.daily.picks = [...done, ...nextUnlearned(Math.max(0, p.daily.picks.length - done.length), done)];
+  save();
 }
 
 function swap(c) {
@@ -115,11 +125,11 @@ export async function renderHome(el) {
 
     <section class="panel">
       <h2>Today's new characters</h2>
-      <p class="sub">${left.length ? `${plural(left.length, "character")} to learn. Most used in your flashcards first.` : "All done for today. 太好了 tài hǎo le!"}</p>
+      <p class="sub">${left.length ? `${plural(left.length, "character")} to learn. ${EDITION.text.newChars}` : "All done for today. 太好了 tài hǎo le!"}</p>
       <div class="tiles">${picks.map((c) => tile(c, { swappable: true })).join("")}</div>
       ${left.length
         ? '<a class="button primary block-btn" href="#/learn/today">Start learning</a>'
-        : picks.length ? '<button type="button" class="button block-btn" data-action="more">Learn 5 more</button>' : "<p>You've learned every character in your glossary. Add more flashcards!</p>"}
+        : picks.length ? '<button type="button" class="button block-btn" data-action="more">Learn 5 more</button>' : `<p>${EDITION.text.allLearned}</p>`}
     </section>
 
     <section class="panel">
@@ -144,7 +154,7 @@ export async function renderHome(el) {
     ${radicalsPanel()}
 
     <details class="panel">
-      <summary><h2>All characters</h2><span class="sub">${total}, most used first. Tap one to learn or practise it.</span></summary>
+      <summary><h2>All characters</h2><span class="sub">${total}, ${EDITION.text.allChars}. Tap one to learn or practise it.</span></summary>
       <div class="all-grid" data-lazy="1"></div>
     </details>
     ${reminderHTML()}
@@ -379,7 +389,7 @@ function meaningLines(c) {
       <span class="py big-py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</span>
       <div class="m"><span class="lang" data-l="en">EN</span><span>${esc(r.english)}</span></div>
       ${r.italian ? `<div class="m"><span class="lang" data-l="it">IT</span><span lang="it">${esc(r.italian)}</span></div>` : ""}
-      ${r.id ? "" : '<div class="sub">(not a word on its own in your cards, so this is the dictionary meaning)</div>'}
+      ${r.id ? "" : `<div class="sub">(not a word on its own ${EDITION.own ? "in your cards" : "in these levels"}, so this is the dictionary meaning)</div>`}
     </div>`).join("");
 }
 
@@ -404,9 +414,9 @@ function lookStep(s, c) {
       ${info.radical && info.radical !== c ? `<div><b>Radical</b> ${radicalLink(c) || partLabel(info.radical)}</div>` : ""}
       ${parts.length ? `<div><b>Parts</b> ${parts.map(partLabel).join(" + ")}</div>` : ""}
       ${info.hint ? `<div class="ety">“${esc(info.hint)}”</div>` : ""}
-      <div><b>In your cards</b> ${plural(used, "entry")}</div>
+      <div><b>${EDITION.own ? "In your cards" : "Used in"}</b> ${plural(used, EDITION.own ? "entry" : "word")}</div>
     </div>
-    ${words.length ? `<h3 class="sec">In your words</h3><div class="words">${words.map((e) =>
+    ${words.length ? `<h3 class="sec">${EDITION.own ? "In your words" : "Words with it"}</h3><div class="words">${words.map((e) =>
       `<a class="word" href="#/entry/${e.id}"><span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span> <span class="py">${esc(e.pinyin)}</span> <span class="sub">${esc(e.english)}</span></a>`).join("")}</div>` : ""}
     <div class="actions">
       <button type="button" class="button primary" data-go>Watch the strokes →</button>

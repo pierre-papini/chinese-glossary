@@ -73,7 +73,7 @@ function alternatives(entry) {
 
 function compare(answer, alt, heard) {
   if (answer.plain !== alt.plain) return "wrong";
-  if (!answer.hasTones) return "tones";
+  if (!answer.hasTones) return alt.hasTones ? "tones" : "right"; // 的 de, 吗 ma have no tone to type
   if (alt.syllables) {
     const starts = syllableStarts(alt.syllables);
     // Line characters up with syllables; an erhua 儿 merges into the syllable before it (diǎnr).

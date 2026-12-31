@@ -11,10 +11,11 @@ import { progress, save, today, daysBetween, restoreProgress } from "./store.js"
 import { syncSoon, session } from "./sync.js";
 import { CODE } from "./practice.js";
 import { goBack } from "./nav.js";
+import { EDITION } from "./edition.js";
 import { esc, plural, shortDate } from "./ui.js";
 
-const APP = "chinese-glossary";
-const UNDO_KEY = "glossary-before-restore";
+const APP = EDITION.app;
+const UNDO_KEY = `${EDITION.keys}before-restore`;
 const REMIND_AFTER = 30; // days
 const REMIND_FROM = 10; // learned characters or practised words
 
@@ -83,6 +84,7 @@ export function readBackup(text) {
   if (DAY.test(st.lastBackup)) out.settings.lastBackup = st.lastBackup;
   const choices = { strict: ["relaxed", "normal", "strict"], tones: ["check", "relaxed"], meanings: ["both", "it", "en"], toneColours: ["off", "on"], rate: ["slow", "normal", "fast"], hsk: ["classic", "new"] };
   for (const [k, ok] of Object.entries(choices)) if (ok.includes(st[k])) out.settings[k] = st[k];
+  if (EDITION.levels?.includes(st.start)) out.settings.start = st.start;
   if ([0, 2, 3, 5].includes(st.hint)) out.settings.hint = st.hint;
   const saved = new Date(b.saved);
   return { saved: Number.isNaN(saved.getTime()) ? null : saved, progress: out };
@@ -135,7 +137,7 @@ export function render(el, message = "") {
         <h2>Save a backup</h2>
         <p class="sub">A small file with all your progress: ${counts(p)}. ${last ? `Last backup: ${shortDate(last)}.` : "No backup yet."}</p>
         <button type="button" class="button primary block-btn" data-save>Save backup file</button>
-        <p class="sub">On iPhone, choose <b>Save to Files</b>. It contains no password.</p>
+        <p class="sub">On iPhone, choose <b>Save to Files</b>. ${EDITION.text.backup}</p>
       </section>
       <section class="panel">
         <h2>Restore a backup</h2>
@@ -155,7 +157,7 @@ export function render(el, message = "") {
   el.querySelector("[data-save]").onclick = async () => {
     const before = p.settings.lastBackup;
     p.settings.lastBackup = today();
-    if (await saveJSON(`glossary-backup-${today()}.json`, makeBackup())) { save(); render(el, "Backup saved ✓"); } else p.settings.lastBackup = before;
+    if (await saveJSON(`${EDITION.keys}backup-${today()}.json`, makeBackup())) { save(); render(el, "Backup saved ✓"); } else p.settings.lastBackup = before;
   };
 
   el.querySelector("[data-file]").onchange = async (ev) => {

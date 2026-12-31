@@ -11,9 +11,10 @@ import { progress, logActivity, addFlag, today } from "./store.js";
 import { createWriter } from "./writer.js";
 import { saveJSON } from "./backup.js";
 import { goBack } from "./nav.js";
+import { EDITION } from "./edition.js";
+import { PEN_KEY } from "./settings.js"; // this device: "pen" (ignore touches) | "any"
 import { esc, plural, shortDate } from "./ui.js";
 
-const PEN_KEY = "glossary-pen"; // this device: "pen" (ignore touches) | "any"
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const readPen = () => { try { return localStorage.getItem(PEN_KEY); } catch { return null; } };
 const writePen = (v) => { try { localStorage.setItem(PEN_KEY, v); } catch { /* blocked */ } };
@@ -178,7 +179,7 @@ export function freeStep(el, c, { prompt, nextLabel, onNext }) {
         <button type="button" class="button" data-order>▶ Stroke order</button>
       </div>
       <div class="actions"><button type="button" class="button primary block-btn" data-next>${esc(nextLabel)}</button></div>
-      <div class="flag-area"><button type="button" class="linkish" data-flag>Something's wrong with this rating</button></div>`;
+      ${EDITION.flags ? `<div class="flag-area"><button type="button" class="linkish" data-flag>Something's wrong with this rating</button></div>` : ""}`;
 
     const box = el.querySelector(".free-box");
     const pick = (i) => {
@@ -196,10 +197,10 @@ export function freeStep(el, c, { prompt, nextLabel, onNext }) {
       createWriter(box, c, { outline: true, show: false }).animateCharacter();
     };
     el.querySelector("[data-next]").onclick = () => { el.onclick = null; onNext(r.stars); };
-    el.querySelector("[data-flag]").onclick = () => flag({
+    el.querySelector("[data-flag]")?.addEventListener("click", () => flag({
       c, strokes, stars: r.stars, tips: tips.map((t) => t.text), v: VERSION, pen,
       parts: Object.fromEntries(Object.entries(r.parts).map(([k, x]) => [k, Math.round(x * 100) / 100])),
-    });
+    }));
   }
 
   // One tap saves it; saying what was wrong is optional.

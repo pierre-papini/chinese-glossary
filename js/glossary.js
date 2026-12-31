@@ -7,13 +7,16 @@ import { navigate } from "./nav.js";
 import { sayButton } from "./sound.js";
 import { radicalLink, charSVG } from "./radicals.js";
 import { blocks, fam, canWrite } from "./family.js";
+import { EDITION } from "./edition.js";
+import { setting } from "./settings.js";
 import { TOPICS } from "./topics.js";
 import { levels, levelOf, levelName } from "./hsk.js";
 import { esc, fmt, plural, cardHTML, listHTML, relativeDay } from "./ui.js";
 
+const withItalian = () => EDITION.own || setting("meanings") !== "en";
 const MODES = {
   pinyin: { label: "Pinyin", placeholder: "Pinyin, e.g. hao or zhongguo" },
-  meaning: { label: "Meaning", placeholder: "English or Italian, e.g. city / città" },
+  meaning: { label: "Meaning", get placeholder() { return withItalian() ? "English or Italian, e.g. city / città" : "In English, e.g. city"; } },
   hanzi: { label: "Characters", placeholder: "Characters, e.g. 电" },
 };
 const PAGE = 120;
@@ -36,10 +39,10 @@ function setMode(mode, { auto = false } = {}) {
 
 function startHTML() {
   return `<div class="empty start">
-    <h2 class="huge"><b>${data.allEntries().length}</b> words and phrases. Which one?</h2>
+    <h2 class="huge">${EDITION.text.count(data.allEntries().length)}</h2>
     <ul class="tips">
       <li><b>Pinyin</b>: no tones needed. <i>hao</i>, <i>zhong guo</i>, <i>nv</i> for nǚ all work.</li>
-      <li><b>Meaning</b>: English and Italian at once. <i>citta</i> finds città.</li>
+      <li><b>Meaning</b>: ${withItalian() ? "English and Italian at once. <i>citta</i> finds città." : "in English. <i>city</i> finds <span lang=\"zh-Hans\">城市</span>."}</li>
       <li><b><span lang="zh-Hans">汉字</span></b>: type a character and it switches mode on its own.</li>
     </ul>
     <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button><a class="chip" href="#/settings">Settings</a></div>
@@ -56,7 +59,7 @@ function emptyHTML(raw) {
     `<button type="button" class="chip" data-switch="${m}">${plural(n, "match")} in ${MODES[m].label}</button>`).join("");
   const why = state.mode === "hanzi" && !data.hasHanzi(q)
     ? "Characters mode needs characters (汉字 hànzì). Try the Chinese keyboard, or another mode."
-    : "Either it's not in your flashcards yet, or it's hiding under another spelling.";
+    : EDITION.text.missing;
   return `<div class="empty">
     <div class="big" lang="zh-Hans">没有</div>
     <h2>Nothing for “${esc(q)}” in ${MODES[state.mode].label}</h2>
@@ -164,21 +167,21 @@ function heroHTML(e) {
 export function entryView(id) {
   const e = data.getEntry(id);
   if (!e) {
-    document.title = "Not found · Chinese Glossary";
+    document.title = `Not found · ${EDITION.name}`;
     return `<div class="empty"><div class="big" lang="zh-Hans">?</div><h2>No entry number ${esc(id)}</h2>
       <p>It may have been a link from an older version.</p></div>`;
   }
-  document.title = `${e.hanzi} ${e.pinyin} · Chinese Glossary`;
+  document.title = `${e.hanzi} ${e.pinyin} · ${EDITION.name}`;
   const badge = e.kind === "word" ? "" : ` <span class="badge">${e.kind}</span>`;
   const homophones = data.samePinyin(e);
   return `<div class="hero">
       ${heroHTML(e)}
       <div class="py">${fmt(e.pinyin)}${badge} ${sayButton(e.hanzi, e.pinyin)}</div>
-      <div class="hint">Tap a character to see every entry that uses it, or to learn to write it.</div>
+      <div class="hint">Tap a character to see every ${EDITION.own ? "entry" : "word"} that uses it, or to learn to write it.</div>
     </div>
     <div class="block"><h3>English</h3>${sensesHTML(e.english, "en")}</div>
     <div class="block"><h3>Italiano</h3>${sensesHTML(e.italian, "it")}</div>
-    <div class="block"><h3>In your list</h3><p class="one">${[e.kind === "pattern" ? "" : levelName(levelOf(e)), TOPICS[e.topic]?.[1], `number ${e.order} of ${data.allEntries().length} you added`].filter(Boolean).join(" · ")}</p></div>
+    <div class="block"><h3>${EDITION.own ? "In your list" : "Level and topic"}</h3><p class="one">${[e.kind === "pattern" ? "" : levelName(levelOf(e)), TOPICS[e.topic]?.[1], EDITION.own && `number ${e.order} of ${data.allEntries().length} you added`].filter(Boolean).join(" · ")}</p></div>
     ${homophones.length ? `<h2 class="related-title">Same pinyin, different word <small>(tones ignored)</small></h2>
       <div class="compact">${listHTML(homophones)}</div>` : ""}`;
 }
@@ -192,13 +195,13 @@ function learnStatus(c) {
 
 export function charView(c) {
   const list = data.entriesContaining(c);
-  document.title = `${c} · Chinese Glossary`;
+  document.title = `${c} · ${EDITION.name}`;
   const canLearn = !cd.isLoaded() || cd.hasStrokes(c);
   const from = Math.min(...list.map(levelOf).filter(Boolean)); // Infinity if none
   return `<div ${fam(c, "field hero")}><div class="field-char" lang="zh-Hans">${cd.hasStrokes(c) ? charSVG(c) : esc(c)}</div>
       ${cd.readings(c).filter((r) => r.pinyin).map((r) => `<div class="py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</div>`).join("")}
       ${canLearn ? `<p class="hint">${cd.isLoaded() ? learnStatus(c) : ""}</p>
-      ${Number.isFinite(from) ? `<p class="hint">In your ${levelName(from)} words${list.some((e) => levelOf(e) > from) ? " and higher" : ""}.</p>` : ""}
+      ${Number.isFinite(from) ? `<p class="hint">${EDITION.own ? `In your ${levelName(from)} words` : `In ${levelName(from)} words`}${list.some((e) => levelOf(e) > from) ? " and higher" : ""}.</p>` : ""}
       ${radicalLink(c) ? `<p class="hint">Radical: ${radicalLink(c)}</p>` : ""}
       <a class="button primary" href="#/learn/char/${encodeURIComponent(c)}">${canWrite(c) ? "Practise" : "Learn to write"} <span lang="zh-Hans">${esc(c)}</span></a>` : ""}
     </div>

@@ -26,7 +26,9 @@ import * as cd from "./chardata.js";
 import * as glossary from "./glossary.js";
 import * as characters from "./characters.js";
 import * as practice from "./practice.js";
-import * as sync from "./sync.js";
+import { EDITION } from "./edition.js";
+import * as door from "./door.js";
+import { syncSoon } from "./sync.js";
 import * as stats from "./stats.js";
 import * as sound from "./sound.js";
 import * as backup from "./backup.js";
@@ -57,13 +59,15 @@ function showTab(name) {
   if (name === "characters") characters.renderHome($("#chars-home"));
   if (name === "practice") practice.renderHome($("#practice-home"));
   if (changed) window.scrollTo(0, scrollByTab[name] ?? 0);
-  document.title = { glossary: "Chinese Glossary", characters: "Characters · Chinese Glossary", practice: "Practice · Chinese Glossary" }[name];
+  document.title = `${{ glossary: "", characters: "Characters · ", practice: "Practice · " }[name]}${EDITION.name}`;
 }
 
 function openSession(key, start) {
   if (sessionKey !== key) {
     sessionKey = key;
     paint(session, null);
+    document.title = EDITION.name;
+    session.scrollTop = 0;
     start(session);
   }
   session.hidden = false;
@@ -108,7 +112,8 @@ function route(ev) {
   if (h === "#/radicals/quiz") { openSession(h, (el) => radicals.startQuiz(el)); return; }
   m = h.match(/^#\/radical\/(.+)$/);
   if (m) { openSession(h, (el) => radicals.renderOne(el, decodeURIComponent(m[1]))); return; }
-  if (h === "#/flags") { openSession(h, (el) => renderFlags(el)); return; }
+  if (EDITION.flags && h === "#/flags") { openSession(h, (el) => renderFlags(el)); return; }
+  if (EDITION.pages[h]) { openSession(h, async (el) => (await EDITION.pages[h]()).render(el)); return; }
   if (h === "#/stats") { openSession(h, (el) => stats.render(el)); return; }
 
   closeSession();
@@ -139,57 +144,9 @@ document.addEventListener("click", (ev) => {
 
 $("#back").addEventListener("click", () => goBack("#/"));
 
-// ---------- login + sync ----------
-
-const loginEl = $("#login");
-const loginMsg = $("#login-msg");
-
-function showLogin() {
-  loginEl.hidden = false;
-  document.body.classList.add("locked");
-  loginMsg.textContent = "";
-  loginMsg.className = "login-msg";
-  setTimeout(() => $("#login-pass").focus(), 50);
-}
-
-$("#login-form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const btn = $("#login-go");
-  btn.disabled = true;
-  loginMsg.className = "login-msg";
-  loginMsg.textContent = "Logging in…";
-  try {
-    const { created } = await sync.login($("#login-user").value, $("#login-pass").value);
-    loginMsg.className = "login-msg ok";
-    loginMsg.textContent = created ? "Account ready: that's your password from now on. Syncing…" : "Welcome back! Syncing…";
-    $("#login-pass").value = "";
-    await sync.sync();
-    loginEl.hidden = true;
-    route();
-  } catch (err) {
-    loginMsg.textContent = err.message;
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-// Account line: "Sync now" and "Log out" (asks for a second tap, no pop-up).
-document.addEventListener("click", (ev) => {
-  const b = ev.target.closest("[data-act]");
-  if (!b) return;
-  if (b.dataset.act === "sync-now") sync.sync();
-  if (b.dataset.act === "logout") {
-    if (b.dataset.confirm) { sync.sync().finally(() => { sync.logout(); showLogin(); }); return; }
-    b.dataset.confirm = "1";
-    b.textContent = "Tap again to log out";
-    setTimeout(() => { delete b.dataset.confirm; b.textContent = "Log out"; }, 4000);
-  }
-});
-
 // Something arrived from another device: redraw the tab you're on (sessions in
 // progress are left alone).
-window.addEventListener("progress-merged", () => { if (session.hidden && detail.hidden && loginEl.hidden) route(); });
-window.addEventListener("logged-out", showLogin);
+window.addEventListener("progress-merged", () => { if (session.hidden && detail.hidden && !door.isOpen()) route(); });
 window.addEventListener("popstate", route);
 window.addEventListener("hashchange", route);
 document.addEventListener("keydown", (ev) => {
@@ -212,9 +169,8 @@ try {
 }
 if (!history.state) history.replaceState({ depth: 0 }, "", location.hash || "#/");
 route();
-if (!sync.session()) showLogin();
-else {
-  sync.syncSoon(0);
+if (!door.start(route)) {
+  syncSoon(0);
   if (currentTab === "glossary" && detail.hidden && session.hidden) glossary.focusSearch();
 }
 // In the background, so the other tabs open instantly. A character page opened

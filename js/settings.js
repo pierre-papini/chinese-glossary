@@ -6,6 +6,8 @@
 // setting(key) / device(key) give the value or its default; apply() puts the
 // display ones into effect (theme, which meanings show, tone colours).
 import { progress, save } from "./store.js";
+import { EDITION } from "./edition.js";
+import { searchItalian } from "./data.js";
 
 export const SYNCED = {
   newPerDay: { def: 5, options: [[3, "3"], [5, "5"], [8, "8"], [10, "10"]] },
@@ -15,6 +17,7 @@ export const SYNCED = {
   tones: { def: "check", options: [["check", "Check the tones"], ["relaxed", "Count as right"]] },
   meanings: { def: "both", options: [["both", "Both"], ["it", "Italian"], ["en", "English"]] },
   hsk: { def: "classic", options: [["classic", "Classic 1–6"], ["new", "New 1–9"]] },
+  start: { def: 1, options: (EDITION.levels ?? []).map((n) => [n, `HSK ${n}`]) }, // only with EDITION.levels
   toneColours: { def: "off", options: [["off", "Off"], ["on", "On"]] },
   rate: { def: "normal", options: [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]] },
 };
@@ -25,10 +28,11 @@ export const DEVICE = {
   voice: { def: "" }, // a voice name, or "" = the best Chinese voice found
 };
 
-const DEVICE_KEY = "glossary-device-v1";
+const DEVICE_KEY = `${EDITION.keys}device-v1`;
+export const PEN_KEY = `${EDITION.keys}pen`; // "Pencil only" in Write freely
 const readDevice = () => { try { return JSON.parse(localStorage.getItem(DEVICE_KEY)) ?? {}; } catch { return {}; } };
 
-export const setting = (key) => progress().settings?.[key] ?? SYNCED[key].def;
+export const setting = (key) => progress().settings?.[key] ?? EDITION.defaults[key] ?? SYNCED[key].def;
 export const device = (key) => readDevice()[key] ?? DEVICE[key].def;
 
 export function setSetting(key, value) {
@@ -96,6 +100,7 @@ export function apply() {
 
   document.body.classList.toggle("show-it", setting("meanings") === "it");
   document.body.classList.toggle("show-en", setting("meanings") === "en");
+  if (!EDITION.own) searchItalian(setting("meanings") !== "en"); // or "come" would find 怎么 (Italian "come?")
 
   const on = setting("toneColours") === "on";
   document.body.classList.toggle("tone-colours", on);

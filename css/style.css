@@ -519,6 +519,8 @@ details.panel[open] > summary h2::after { content: " −"; }
 .rad-opt { font: 40px/1.2 var(--zh); }
 .rad-inline { font-size: 1.5em; }
 .rad-link { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: var(--r); background: var(--tint); color: var(--ink); font-weight: 700; text-decoration: none; }
+.rad-link { position: relative; }
+.rad-link::after { content: ""; position: absolute; inset: -6px 0; } /* 44 px to tap */
 .rad-link-hz { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 3px; background: var(--solid); color: var(--on); font: 500 20px/1 var(--zh); }
 .field .rad-link { background: var(--bg); }
 

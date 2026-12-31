@@ -14,6 +14,8 @@ const CJK_ALL = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g;
 
 let entries = [];
 let byId = new Map();
+let italian = true; // whether Italian meanings count in search and when comparing words
+export const searchItalian = (on) => { italian = on; };
 
 export async function load(source = "glossary.json") {
   const data = typeof source === "string"
@@ -77,7 +79,9 @@ function prepare(e) {
     _starts: starts,
     _en: normText(e.english),
     _it: normText(e.italian),
-    _senses: [...senses(e.english), ...senses(e.italian)],
+    _sensesEn: senses(e.english),
+    _sensesIt: senses(e.italian),
+    get _senses() { return italian ? [...this._sensesEn, ...this._sensesIt] : this._sensesEn; },
     _alts: e.hanzi.split("/"),
   };
 }
@@ -130,7 +134,7 @@ function searchMeaning(query) {
     const senseIndex = e._senses.indexOf(bare);
     if (senseIndex !== -1) group = 0;
     else {
-      const scores = [textScore(e._en, q), textScore(e._it, q)].filter((s) => s >= 0);
+      const scores = [textScore(e._en, q), italian ? textScore(e._it, q) : -1].filter((s) => s >= 0);
       if (!scores.length) continue;
       group = Math.min(...scores);
     }

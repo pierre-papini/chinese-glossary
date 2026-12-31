@@ -8,6 +8,7 @@ import { esc, plural, shortDate } from "./ui.js";
 import { mini } from "./family.js";
 import * as data from "./data.js";
 import { setting } from "./settings.js";
+import { EDITION } from "./edition.js";
 import { levelOf, levelName } from "./hsk.js";
 
 const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear", radicals: "radical questions" };
@@ -56,6 +57,17 @@ function dayDetail(log, d) {
 
 // Each HSK level: how many of its words you have (pale), and have practised (solid).
 function hskHTML(hsk, vocab) {
+  if (EDITION.levels) {
+    return `<section class="panel">
+      <h2>HSK</h2>
+      <p class="sub">How many words of each level you've practised.</p>
+      ${EDITION.levels.map((n) => {
+        const list = data.allEntries().filter((e) => levelOf(e) === n);
+        const done = list.filter((e) => vocab[e.id]).length;
+        return `<div class="hsk-row"><b>${levelName(n)}</b><div class="hsk-bar"><i style="width:${(100 * done) / list.length}%"></i></div><span class="sub">${done} of ${list.length}</span></div>`;
+      }).join("")}
+    </section>`;
+  }
   if (!hsk) return "";
   const levels = Object.entries(hsk[setting("hsk")] ?? hsk.classic).map(([n, x]) => ({ n: Number(n), ...x }));
   const rows = levels.map(({ n, total, have }) => {
@@ -89,7 +101,7 @@ export async function render(el) {
     </div>
     <div class="sess-body stats-page"><p class="status">Loading…</p></div>`;
   el.querySelector('[data-act="close"]').onclick = () => goBack("#/characters");
-  const [hsk] = await Promise.all([fetch("data/hsk.json").then((r) => r.json()).catch(() => null), cd.loadCharacters()]);
+  const [hsk] = await Promise.all([EDITION.levels ? null : fetch("data/hsk.json").then((r) => r.json()).catch(() => null), cd.loadCharacters()]);
 
   const p = progress();
   const t = today();

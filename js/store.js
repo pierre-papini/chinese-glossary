@@ -17,7 +17,9 @@
 // meta.epoch = when a backup was last restored: anything older, on any device,
 // no longer counts (see restoreProgress and sync.merge).
 
-const KEY = "glossary-progress-v1";
+import { EDITION } from "./edition.js";
+
+const KEY = `${EDITION.keys}progress-v1`;
 
 const blank = () => ({
   version: 1,
