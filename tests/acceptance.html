@@ -183,6 +183,29 @@
       return o.length === 4 && o.includes(e) && new Set(o.map((x) => x.pinyin_plain)).size === 4 && o.every((x) => x === e || !x._senses.some((y) => e._senses.includes(y)));
     })]);
 
+    // Practice without sets: order added, topics, HSK, smart mix.
+    const { TOPICS } = await import("../js/topics.js");
+    const words = d.allEntries().filter((e) => e.kind !== "pattern" && !e.hanzi.includes("["));
+    const find = (h, p) => d.allEntries().find((e) => e.hanzi === h && (!p || e.pinyin === p));
+    syncChecks.push(["order added: 1, 2, 3… with no gaps, 我 first", () => d.allEntries().map((e) => e.order).sort((a, b) => a - b).every((n, i) => n === i + 1) && find("我").order === 1]);
+    syncChecks.push(["topics: every word and phrase has one, and no topic is empty", () => words.every((e) => TOPICS[e.topic]) && Object.keys(TOPICS).every((t) => practice.pool([`topic:${t}`], "pinyin").length > 5)]);
+    syncChecks.push(["HSK: known levels (你 1, 打算 3, 披萨 none, 还 huán 3)", () => find("你").hsk.classic === 1 && find("打算").hsk.classic === 3 && !find("披萨").hsk && find("还", "huán").hsk.classic === 3]);
+    syncChecks.push(["practice: blocks of 100 and HSK levels each cover every word once", () => {
+      const once = (codes) => { const ids = codes.flatMap((c) => practice.pool([c], "pinyin").map((e) => e.id)); return ids.length === words.length && new Set(ids).size === words.length; };
+      return once(Array.from({ length: Math.ceil(words.length / 100) }, (_, i) => `#${i + 1}`)) && once(["hsk0", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6"])
+        && practice.pool(["@newest"], "pinyin").every((e) => words.filter((o) => o.order > e.order).length < 50);
+    }]);
+    {
+      const byOrder = [...words].sort((a, b) => a.order - b.order), r = (due, g = "good") => ({ due, history: [["2026-01-01", g]] });
+      const [a, b, c, e1, slip, known] = byOrder, p = { vocab: { [a.id]: r("2020-01-02"), [b.id]: r("2020-01-01"), [c.id]: r("2020-01-03"), [e1.id]: r("2020-01-04"), [slip.id]: r("2999-01-01", "again"), [known.id]: r("2999-01-01") } };
+      const q = practice.buildQueue(byOrder, [], false, p), newest = byOrder.at(-1);
+      syncChecks.push(["smart mix: 3 reviews then a new word, latest added first; mistakes after due; known words last", () => q.length === byOrder.length && q.slice(0, 4).join() === [b, a, c, newest].join() && q[0] === b && q[1] === a && q[2] === c && q[3] === newest && q[4] === e1 && q[5] === slip && q[6] === byOrder.at(-2) && q.at(-1) === known]);
+    }
+    syncChecks.push(["backup: the practice choice is kept, an old set or junk isn't", () => {
+      const mix = (m) => backup.readBackup(tweak((x) => { x.progress.settings.mix = m; x.progress.settings.sets = ["chinese1/a"]; })).progress.settings;
+      return mix(["hsk1", "hsk2"]).mix.join() === "hsk1,hsk2" && !("sets" in mix(["#3"])) && !("mix" in mix(["<b>"])) && !("mix" in mix(["chinese1/a"]));
+    }]);
+
     // Rating free writing: the model's own strokes, with one known change each.
     const { rate, modelStrokes } = await import("../js/rate.js");
     const { chars } = await (await fetch("../data/characters.json")).json();

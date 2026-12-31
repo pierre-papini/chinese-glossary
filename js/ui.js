@@ -1,6 +1,7 @@
 // Small HTML helpers shared by all tabs.
 import { sayButton } from "./sound.js";
 import { blocks } from "./family.js";
+import { levelOf, levelName } from "./hsk.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -8,16 +9,12 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 // Mute grammar placeholders such as [数字] / [number].
 export const fmt = (s) => esc(s).replace(/\[([^\]]*)\]/g, '<span class="ph">[$1]</span>');
 
-export const formatSource = (src) => {
-  const [folder, set] = src.split("/");
-  return `${folder} · set ${set}`;
-};
-
 export const plural = (n, word) =>
   `${n} ${n === 1 ? word : word.endsWith("y") ? `${word.slice(0, -1)}ies` : word.endsWith("ch") ? `${word}es` : `${word}s`}`;
 
 export function cardHTML(e) {
-  const badge = e.kind === "word" ? "" : `<span class="badge">${e.kind}</span>`;
+  const level = levelOf(e);
+  const meta = [e.kind === "word" ? "" : `<span class="badge">${e.kind}</span>`, level ? `<span>${levelName(level)}</span>` : ""].join("");
   const long = e.hanzi.includes("[") || [...e.hanzi].length > 3; // long ones: squares above the text, not beside it
   return `<div class="card-wrap">${sayButton(e.hanzi, e.pinyin)}<a class="card${long ? " long" : ""}" href="#/entry/${e.id}">
     <span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span>
@@ -26,7 +23,7 @@ export function cardHTML(e) {
       <div class="m"><span class="lang" title="English" data-l="en">EN</span><span>${esc(e.english)}</span></div>
       <div class="m"><span class="lang" title="Italian" lang="it" data-l="it">IT</span><span lang="it">${esc(e.italian)}</span></div>
     </div>
-    <div class="meta">${badge}<span>${e.sources.map(formatSource).join(", ")}</span></div></div>
+    ${meta ? `<div class="meta">${meta}</div>` : ""}</div>
   </a></div>`;
 }
 

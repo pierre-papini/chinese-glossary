@@ -26,7 +26,7 @@ const blank = () => ({
   daily: null,
   later: [],
   log: {},
-  settings: { newPerDay: 5, answer: "pinyin", sets: null, vocabGoal: 20 },
+  settings: { newPerDay: 5, answer: "pinyin", mix: null, vocabGoal: 20 },
   reviews: {},
   radicals: {},
   flags: {},

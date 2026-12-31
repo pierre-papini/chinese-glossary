@@ -35,6 +35,7 @@ export function render(el) {
         <h2>Learning</h2>
         ${synced("newPerDay", "New characters a day", "Today's picks stay as they are; this counts from tomorrow.")}
         ${synced("vocabGoal", "Daily word goal", "The row of squares in the Practice tab.")}
+        ${synced("hsk", "HSK levels", "Classic is the one your textbook follows. New is the 2021 version.")}
       </section>
 
       <section class="panel">

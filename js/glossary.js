@@ -7,7 +7,9 @@ import { navigate } from "./nav.js";
 import { sayButton } from "./sound.js";
 import { radicalLink, charSVG } from "./radicals.js";
 import { blocks, fam, canWrite } from "./family.js";
-import { esc, fmt, formatSource, plural, cardHTML, listHTML, relativeDay } from "./ui.js";
+import { TOPICS } from "./topics.js";
+import { levels, levelOf, levelName } from "./hsk.js";
+import { esc, fmt, plural, cardHTML, listHTML, relativeDay } from "./ui.js";
 
 const MODES = {
   pinyin: { label: "Pinyin", placeholder: "Pinyin, e.g. hao or zhongguo" },
@@ -21,7 +23,7 @@ const CJK = /[㐀-鿿豈-﫿]/;
 const $ = (sel) => document.querySelector(sel);
 let input, clearBtn, results, segButtons;
 
-const state = { mode: "pinyin", autoFrom: null, limit: PAGE, composing: false };
+const state = { mode: "pinyin", autoFrom: null, limit: PAGE, composing: false, level: null }; // level: show only this HSK level (0 = none)
 
 // ---------- search page ----------
 
@@ -68,11 +70,17 @@ function runSearch({ resetLimit = true } = {}) {
   clearBtn.hidden = q.length === 0;
   if (resetLimit) state.limit = PAGE;
   if (!q.trim()) { results.innerHTML = startHTML(); return; }
-  const list = data.search(q, state.mode);
+  const all = data.search(q, state.mode);
+  if (!all.some((e) => levelOf(e) === state.level)) state.level = null;
+  const list = state.level === null ? all : all.filter((e) => levelOf(e) === state.level);
   if (!list.length) { results.innerHTML = emptyHTML(q); return; }
+  const found = [...levels(), 0].map((n) => [n, all.filter((e) => levelOf(e) === n).length]).filter(([, n]) => n);
   const more = list.length > state.limit
     ? `<button type="button" class="more" data-action="more">Show all ${list.length}</button>` : "";
-  results.innerHTML = `<p class="status">${plural(list.length, "result")}</p>${listHTML(list, state.limit)}${more}`;
+  const chip = (n, label, count) => `<button type="button" class="chip${state.level === n ? " on" : ""}" data-level="${n ?? ""}" aria-pressed="${state.level === n}">${label} <span class="sub">${count}</span></button>`;
+  const filter = all.length > 5 && found.length > 1
+    ? `<div class="chips levels" role="group" aria-label="HSK level">${chip(null, "All", all.length)}${found.map(([n, count]) => chip(n, levelName(n), count)).join("")}</div>` : "";
+  results.innerHTML = `${filter}<p class="status">${plural(list.length, "result")}</p>${listHTML(list, state.limit)}${more}`;
   if (resetLimit) window.scrollTo(0, 0);
 }
 
@@ -111,8 +119,9 @@ export function init() {
     b.addEventListener("click", () => { setMode(b.dataset.mode); runSearch(); input.focus(); });
   }
   results.addEventListener("click", (ev) => {
-    const btn = ev.target.closest("button[data-action], button[data-switch]");
+    const btn = ev.target.closest("button[data-action], button[data-switch], button[data-level]");
     if (!btn) return;
+    if (btn.dataset.level !== undefined) { state.level = btn.dataset.level === "" ? null : Number(btn.dataset.level); runSearch(); return; }
     if (btn.dataset.switch) { setMode(btn.dataset.switch); runSearch(); return; }
     if (btn.dataset.action === "more") { state.limit = Infinity; runSearch({ resetLimit: false }); }
     if (btn.dataset.action === "random") {
@@ -169,7 +178,7 @@ export function entryView(id) {
     </div>
     <div class="block"><h3>English</h3>${sensesHTML(e.english, "en")}</div>
     <div class="block"><h3>Italiano</h3>${sensesHTML(e.italian, "it")}</div>
-    <div class="block"><h3>From your sets</h3><p class="one">${e.sources.map(formatSource).join(", ")}</p></div>
+    <div class="block"><h3>In your list</h3><p class="one">${[e.kind === "pattern" ? "" : levelName(levelOf(e)), TOPICS[e.topic]?.[1], `number ${e.order} of ${data.allEntries().length} you added`].filter(Boolean).join(" · ")}</p></div>
     ${homophones.length ? `<h2 class="related-title">Same pinyin, different word <small>(tones ignored)</small></h2>
       <div class="compact">${listHTML(homophones)}</div>` : ""}`;
 }
@@ -185,9 +194,11 @@ export function charView(c) {
   const list = data.entriesContaining(c);
   document.title = `${c} · Chinese Glossary`;
   const canLearn = !cd.isLoaded() || cd.hasStrokes(c);
+  const from = Math.min(...list.map(levelOf).filter(Boolean)); // Infinity if none
   return `<div ${fam(c, "field hero")}><div class="field-char" lang="zh-Hans">${cd.hasStrokes(c) ? charSVG(c) : esc(c)}</div>
       ${cd.readings(c).filter((r) => r.pinyin).map((r) => `<div class="py">${esc(r.pinyin)} ${sayButton(c, r.pinyin)}</div>`).join("")}
       ${canLearn ? `<p class="hint">${cd.isLoaded() ? learnStatus(c) : ""}</p>
+      ${Number.isFinite(from) ? `<p class="hint">In your ${levelName(from)} words${list.some((e) => levelOf(e) > from) ? " and higher" : ""}.</p>` : ""}
       ${radicalLink(c) ? `<p class="hint">Radical: ${radicalLink(c)}</p>` : ""}
       <a class="button primary" href="#/learn/char/${encodeURIComponent(c)}">${canWrite(c) ? "Practise" : "Learn to write"} <span lang="zh-Hans">${esc(c)}</span></a>` : ""}
     </div>

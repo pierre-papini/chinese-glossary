@@ -9,6 +9,7 @@
 // (those are part of the website).
 import { progress, save, today, daysBetween, restoreProgress } from "./store.js";
 import { syncSoon, session } from "./sync.js";
+import { CODE } from "./practice.js";
 import { goBack } from "./nav.js";
 import { esc, plural, shortDate } from "./ui.js";
 
@@ -78,9 +79,9 @@ export function readBackup(text) {
   for (const k of ["newPerDay", "vocabGoal"]) if (Number.isInteger(st[k]) && st[k] > 0 && st[k] <= 200) out.settings[k] = st[k];
   if (["pinyin", "hanzi", "both", "listen"].includes(st.answer)) out.settings.answer = st.answer;
   if (["pinyin", "meaning"].includes(st.listen)) out.settings.listen = st.listen;
-  if (Array.isArray(st.sets) && st.sets.length && st.sets.every((s) => /^(@[a-z]+|chinese\d+\/[a-z]+)$/.test(s))) out.settings.sets = st.sets;
+  if (Array.isArray(st.mix) && st.mix.length && st.mix.every((s) => typeof s === "string" && CODE.test(s))) out.settings.mix = st.mix;
   if (DAY.test(st.lastBackup)) out.settings.lastBackup = st.lastBackup;
-  const choices = { strict: ["relaxed", "normal", "strict"], tones: ["check", "relaxed"], meanings: ["both", "it", "en"], toneColours: ["off", "on"], rate: ["slow", "normal", "fast"] };
+  const choices = { strict: ["relaxed", "normal", "strict"], tones: ["check", "relaxed"], meanings: ["both", "it", "en"], toneColours: ["off", "on"], rate: ["slow", "normal", "fast"], hsk: ["classic", "new"] };
   for (const [k, ok] of Object.entries(choices)) if (ok.includes(st[k])) out.settings[k] = st[k];
   if ([0, 2, 3, 5].includes(st.hint)) out.settings.hint = st.hint;
   const saved = new Date(b.saved);

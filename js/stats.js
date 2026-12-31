@@ -6,6 +6,9 @@ import { progress, today, addDays, streak } from "./store.js";
 import { goBack } from "./nav.js";
 import { esc, plural, shortDate } from "./ui.js";
 import { mini } from "./family.js";
+import * as data from "./data.js";
+import { setting } from "./settings.js";
+import { levelOf, levelName } from "./hsk.js";
 
 const KINDS = { chars: "new characters", charReviews: "character reviews", charPractice: "character practice", vocab: "words", listen: "words by ear", radicals: "radical questions" };
 const WEEKS = 12;
@@ -51,6 +54,28 @@ function dayDetail(log, d) {
   return `${shortDate(d)}: ${parts.length ? parts.join(", ") : "nothing"}.`;
 }
 
+// Each HSK level: how many of its words you have (pale), and have practised (solid).
+function hskHTML(hsk, vocab) {
+  if (!hsk) return "";
+  const levels = Object.entries(hsk[setting("hsk")] ?? hsk.classic).map(([n, x]) => ({ n: Number(n), ...x }));
+  const rows = levels.map(({ n, total, have }) => {
+    const done = Math.min(have, data.allEntries().filter((e) => levelOf(e) === n && vocab[e.id]).length);
+    return `<div class="hsk-row"><b>${levelName(n)}</b>
+        <div class="hsk-bar"><span style="width:${(100 * have) / total}%"></span><i style="width:${(100 * done) / total}%"></i></div>
+        <span class="sub">${have} of ${total}${done ? ` · ${done} practised` : ""}</span></div>`;
+  }).join("");
+  const missing = levels.filter((l) => l.missing?.length).map(({ n, missing: list }) => `<details class="folder">
+      <summary><span>${levelName(n)}</span><span class="sub">${plural(list.length, "word")}</span></summary>
+      <div class="words">${list.map(([h, p, en]) => `<div class="word"><span lang="zh-Hans" class="hsk-hz">${esc(h)}</span> <span class="py">${esc(p)}</span> <span class="sub">${esc(en)}</span></div>`).join("")}</div>
+    </details>`).join("");
+  return `<section class="panel">
+      <h2>HSK</h2>
+      <p class="sub">How much of each exam level is in your list. ${setting("hsk") === "new" ? "New version (2021)." : "Classic version, like your textbook."} You can switch in <a href="#/settings">Settings</a>.</p>
+      ${rows}
+      ${missing ? `<h3 class="sec">Words you don't have yet</h3><p class="sub">Most used first, just to look at. Meanings come from a dictionary.</p>${missing}` : ""}
+    </section>`;
+}
+
 function weakness(r) {
   const recent = (r.history ?? []).slice(-3).reduce((a, [, g]) => a + (g === "again" ? 2 : g === "hard" ? 1 : 0), 0);
   return r.lapses * 3 + (2.5 - r.ease) * 4 + recent;
@@ -64,7 +89,7 @@ export async function render(el) {
     </div>
     <div class="sess-body stats-page"><p class="status">Loading…</p></div>`;
   el.querySelector('[data-act="close"]').onclick = () => goBack("#/characters");
-  await cd.loadCharacters();
+  const [hsk] = await Promise.all([fetch("data/hsk.json").then((r) => r.json()).catch(() => null), cd.loadCharacters()]);
 
   const p = progress();
   const t = today();
@@ -141,7 +166,9 @@ export async function render(el) {
         <div class="stat"><b>${vocab.filter((r) => r.interval >= 30).length}</b><span>strong</span></div>
         <div class="stat"><b>${sum("vocab") + sum("listen")}</b><span>answers in total</span></div>
       </div>
-    </section>`;
+    </section>
+
+    ${hskHTML(hsk, p.vocab)}`;
 
   el.querySelector(".cal").onclick = (ev) => {
     const b = ev.target.closest("[data-day]");

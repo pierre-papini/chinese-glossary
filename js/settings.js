@@ -14,6 +14,7 @@ export const SYNCED = {
   hint: { def: 3, options: [[2, "2 misses"], [3, "3"], [5, "5"], [0, "Never"]] },
   tones: { def: "check", options: [["check", "Check the tones"], ["relaxed", "Count as right"]] },
   meanings: { def: "both", options: [["both", "Both"], ["it", "Italian"], ["en", "English"]] },
+  hsk: { def: "classic", options: [["classic", "Classic 1–6"], ["new", "New 1–9"]] },
   toneColours: { def: "off", options: [["off", "Off"], ["on", "On"]] },
   rate: { def: "normal", options: [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]] },
 };

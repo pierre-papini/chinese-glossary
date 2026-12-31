@@ -18,7 +18,9 @@
 //   #/settings             settings
 //   #/flags                ratings flagged in "Write freely"
 //   #/backup               save / restore a backup file
+//   #/practice/topics      Practice tab, topics view
 //   #/practice/go          practice session (uses the saved selection)
+//   #/practice/topic/food  practice session on one topic
 import * as data from "./data.js";
 import * as cd from "./chardata.js";
 import * as glossary from "./glossary.js";
@@ -98,6 +100,8 @@ function route(ev) {
   m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|free|read|paper))$/);
   if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
   if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
+  m = h.match(/^#\/practice\/topic\/(\w+)$/);
+  if (m) { openSession(h, (el) => practice.startSession(el, m[1])); return; }
   if (h === "#/backup") { openSession(h, (el) => backup.render(el)); return; }
   if (h === "#/settings") { openSession(h, (el) => settingsPage.render(el)); return; }
   if (h === "#/radicals") { openSession(h, (el) => radicals.renderList(el)); return; }
