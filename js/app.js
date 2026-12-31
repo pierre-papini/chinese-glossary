@@ -37,7 +37,8 @@ import * as radicals from "./radicals.js";
 import * as settings from "./settings.js";
 import * as settingsPage from "./settingspage.js";
 import { paintToday, paint } from "./family.js";
-import { navigate, goBack, setRouter } from "./nav.js";
+import { navigate, goBack, setRouter, tappedBack } from "./nav.js";
+import { entering, leaving } from "./motion.js";
 
 const $ = (sel) => document.querySelector(sel);
 const tabs = { glossary: $("#tab-glossary"), characters: $("#tab-characters"), practice: $("#tab-practice") };
@@ -62,13 +63,16 @@ function showTab(name) {
   document.title = `${{ glossary: "", characters: "Characters · ", practice: "Practice · " }[name]}${EDITION.name}`;
 }
 
-function openSession(key, start) {
+function openSession(key, start, opening) {
   if (sessionKey !== key) {
+    const arrive = opening && entering(session, "rise");
     sessionKey = key;
     paint(session, null);
     document.title = EDITION.name;
     session.scrollTop = 0;
+    session.hidden = false;
     start(session);
+    if (arrive) arrive();
   }
   session.hidden = false;
   document.body.classList.add("locked");
@@ -87,13 +91,20 @@ let lastHash = null;
 function route(ev) {
   const h = location.hash || "#/";
   const moved = h !== lastHash; // going back fires two events: only the first counts
+  const first = lastHash === null;
   lastHash = h;
   if (moved) sound.stop();
+  const closing = tappedBack() && moved; // always asked, so a tap is never remembered for later
+  // Moving on by a tap in the app; not at the start, nor when the browser went back.
+  const opening = moved && !closing && !ev && !first;
+  if (closing) leaving(detail.hidden ? session : detail, detail.hidden ? "rise" : "push");
   let m = h.match(/^#\/(entry|char)\/(.+)$/);
   if (m) {
+    const arrive = opening && entering(detail, "push");
     detailBody.innerHTML = m[1] === "entry" ? glossary.entryView(m[2]) : glossary.charView(decodeURIComponent(m[2]));
     detail.hidden = false;
     detail.scrollTop = 0;
+    if (arrive) arrive();
     document.body.classList.add("locked");
     document.activeElement?.blur?.();
     if (moved && !ev) sound.autoplay(detailBody.querySelector(".hero"));
@@ -102,19 +113,19 @@ function route(ev) {
   detail.hidden = true;
 
   m = h.match(/^#\/learn\/(today|review|week|month|char\/.+|practice\/(?:fade|draw|free|read|paper))$/);
-  if (m) { openSession(h, (el) => characters.startSession(el, m[1])); return; }
-  if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el)); return; }
+  if (m) { openSession(h, (el) => characters.startSession(el, m[1]), opening); return; }
+  if (h === "#/practice/go") { openSession(h, (el) => practice.startSession(el), opening); return; }
   m = h.match(/^#\/practice\/topic\/(\w+)$/);
-  if (m) { openSession(h, (el) => practice.startSession(el, m[1])); return; }
-  if (h === "#/backup") { openSession(h, (el) => backup.render(el)); return; }
-  if (h === "#/settings") { openSession(h, (el) => settingsPage.render(el)); return; }
-  if (h === "#/radicals") { openSession(h, (el) => radicals.renderList(el)); return; }
-  if (h === "#/radicals/quiz") { openSession(h, (el) => radicals.startQuiz(el)); return; }
+  if (m) { openSession(h, (el) => practice.startSession(el, m[1]), opening); return; }
+  if (h === "#/backup") { openSession(h, (el) => backup.render(el), opening); return; }
+  if (h === "#/settings") { openSession(h, (el) => settingsPage.render(el), opening); return; }
+  if (h === "#/radicals") { openSession(h, (el) => radicals.renderList(el), opening); return; }
+  if (h === "#/radicals/quiz") { openSession(h, (el) => radicals.startQuiz(el), opening); return; }
   m = h.match(/^#\/radical\/(.+)$/);
-  if (m) { openSession(h, (el) => radicals.renderOne(el, decodeURIComponent(m[1]))); return; }
-  if (EDITION.flags && h === "#/flags") { openSession(h, (el) => renderFlags(el)); return; }
-  if (EDITION.pages[h]) { openSession(h, async (el) => (await EDITION.pages[h]()).render(el)); return; }
-  if (h === "#/stats") { openSession(h, (el) => stats.render(el)); return; }
+  if (m) { openSession(h, (el) => radicals.renderOne(el, decodeURIComponent(m[1])), opening); return; }
+  if (EDITION.flags && h === "#/flags") { openSession(h, (el) => renderFlags(el), opening); return; }
+  if (EDITION.pages[h]) { openSession(h, async (el) => (await EDITION.pages[h]()).render(el), opening); return; }
+  if (h === "#/stats") { openSession(h, (el) => stats.render(el), opening); return; }
 
   closeSession();
   document.body.classList.remove("locked");

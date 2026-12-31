@@ -39,13 +39,13 @@ function setMode(mode, { auto = false } = {}) {
 
 function startHTML() {
   return `<div class="empty start">
-    <h2 class="huge">${EDITION.text.count(data.allEntries().length)}</h2>
+    <div class="hero-card"><h2 class="huge">${EDITION.text.count(data.allEntries().length)}</h2>
+      <button type="button" class="button" data-action="random">Show me a random word</button></div>
     <ul class="tips">
       <li><b>Pinyin</b>: no tones needed. <i>hao</i>, <i>zhong guo</i>, <i>nv</i> for nǚ all work.</li>
       <li><b>Meaning</b>: ${withItalian() ? "English and Italian at once. <i>citta</i> finds città." : "in English. <i>city</i> finds <span lang=\"zh-Hans\">城市</span>."}</li>
       <li><b><span lang="zh-Hans">汉字</span></b>: type a character and it switches mode on its own.</li>
     </ul>
-    <div class="chips"><button type="button" class="chip" data-action="random">Show me a random word</button><a class="chip" href="#/settings">Settings</a></div>
   </div>`;
 }
 

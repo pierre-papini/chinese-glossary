@@ -13,6 +13,13 @@ import { esc } from "./ui.js";
 const pen = () => { try { return localStorage.getItem(PEN_KEY); } catch { return null; } };
 
 function row(label, help, kind, key, options, value) {
+  if (options.length === 2 && options.every(([v]) => v === "on" || v === "off")) { // a plain switch
+    const on = value === "on";
+    return `<div class="set has-switch">
+      <div class="set-text"><b>${label}</b>${help ? `<span class="sub">${help}</span>` : ""}</div>
+      <button type="button" class="switch" role="switch" aria-label="${esc(label)}" aria-checked="${on}" data-kind="${kind}" data-key="${key}" data-value="${on ? "off" : "on"}"><i></i></button>
+    </div>`;
+  }
   return `<div class="set">
       <div class="set-text"><b>${label}</b>${help ? `<span class="sub">${help}</span>` : ""}</div>
       <div class="seg set-seg" role="radiogroup" aria-label="${esc(label)}" style="--n:${options.length}">
@@ -28,7 +35,7 @@ export function render(el) {
   const p = progress();
   el.innerHTML = `
     <div class="sess-bar">
-      <button type="button" class="icon-btn" data-act="close" aria-label="Close">✕</button>
+      <button type="button" class="icon-btn" data-act="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <h2 class="stats-title">Settings <span class="sub" lang="zh-Hans">设置 shèzhì</span></h2>
     </div>
     <div class="sess-body stats-page settings">

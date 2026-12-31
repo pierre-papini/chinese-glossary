@@ -3,6 +3,8 @@
 // link opened directly, or the home-screen app, which has no back button).
 
 let router = () => {};
+let back = false; // Back was tapped in the app (a swipe already has its own animation)
+export const tappedBack = () => { const b = back; back = false; return b; };
 export const setRouter = (fn) => { router = fn; };
 
 export function navigate(href, { replace = false } = {}) {
@@ -14,6 +16,7 @@ export function navigate(href, { replace = false } = {}) {
 }
 
 export function goBack(fallback = "#/") {
+  back = true;
   if ((history.state?.depth ?? 0) > 0) history.back();
   else { history.replaceState({ depth: 0 }, "", fallback); router(); }
 }

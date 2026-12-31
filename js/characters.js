@@ -116,10 +116,12 @@ export async function renderHome(el) {
   const periodic = periodicReviews();
 
   el.innerHTML = `
+    <section class="panel">
     <div class="score-line"><b>${learnedCount}</b><span>of ${total} characters learned</span></div>
     ${mapHTML(cd.ranking())}
     <p class="under"><span><b>${st}</b> day streak</span><span><b>${doneToday("chars") + doneToday("charReviews")}</b> done today</span><a href="#/stats">All stats</a></p>
     <p class="sub map-key">One square per character, coloured by radical. It fills in when you learn to write it.</p>
+    </section>
 
     ${periodic.filter((r) => r.open).map(periodicPanel).join("")}
 
@@ -337,7 +339,7 @@ export async function startSession(el, kind) {
   const s = { el, mode, queue, i: 0, results: [], writer: null, pmode: kind.split("/")[1], periodId };
   el.innerHTML = `
     <div class="sess-bar">
-      <button type="button" class="icon-btn" data-act="close" aria-label="Close">✕</button>
+      <button type="button" class="icon-btn" data-act="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="sess-track"><div class="sess-fill"></div></div>
       <span class="sess-count"></span>
     </div>
@@ -418,10 +420,8 @@ function lookStep(s, c) {
     </div>
     ${words.length ? `<h3 class="sec">${EDITION.own ? "In your words" : "Words with it"}</h3><div class="words">${words.map((e) =>
       `<a class="word" href="#/entry/${e.id}"><span class="hz" lang="zh-Hans">${blocks(e.hanzi)}</span> <span class="py">${esc(e.pinyin)}</span> <span class="sub">${esc(e.english)}</span></a>`).join("")}</div>` : ""}
-    <div class="actions">
-      <button type="button" class="button primary" data-go>Watch the strokes →</button>
-      ${s.practiceOnly ? "" : '<button type="button" class="button ghost" data-known>I already know it: test me</button>'}
-    </div>`;
+    ${s.practiceOnly ? "" : '<div class="actions"><button type="button" class="button ghost" data-known>I already know it: test me</button></div>'}
+    <div class="next-dock"><button type="button" class="button primary block-btn" data-go>Watch the strokes →</button></div>`;
   body(s).querySelector("[data-go]").onclick = () => watchStep(s, c);
   body(s).querySelector("[data-known]")?.addEventListener("click", () => recallStep(s, c, { knownTest: true }));
   body(s).scrollTop = 0;

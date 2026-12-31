@@ -140,9 +140,11 @@ function mixHTML(st) {
       <p class="sub">${note}</p><div class="chips left">${chips}</div>
     </details>`;
   return `
+    <section class="panel">
     <div class="score-line"><b>${done}</b><span>of ${goal} words today</span></div>
     ${goalHTML(done, goal)}
     <p class="under"><span><b>${streak()}</b> day streak</span><span><b>${Object.keys(p.vocab).length}</b> words practised</span><a href="#/stats">All stats</a></p>
+    </section>
     ${answerPanel(st)}
     <section class="panel">
       <h2>Which words</h2>
@@ -247,7 +249,7 @@ export async function startSession(el, topic = "") {
   const s = { el, home, answer: st.answer, listen: st.listen ?? "pinyin", list, queue: buildQueue(list, [], st.answer === "listen"), recent: [], stats: { done: 0, right: 0, tones: 0, wrong: 0 } };
   el.innerHTML = `
     <div class="sess-bar">
-      <button type="button" class="icon-btn" data-act="close" aria-label="End practice">✕</button>
+      <button type="button" class="icon-btn" data-act="close" aria-label="End practice"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="sess-track"><div class="sess-fill"></div></div>
       <span class="sess-count"></span>
     </div>

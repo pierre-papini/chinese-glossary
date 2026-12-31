@@ -234,7 +234,7 @@ export function renderFlags(el, message = "") {
   const all = flagList();
   el.innerHTML = `
     <div class="sess-bar">
-      <button type="button" class="icon-btn" data-act="close" aria-label="Close">✕</button>
+      <button type="button" class="icon-btn" data-act="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <h2 class="stats-title">Flagged ratings</h2>
     </div>
     <div class="sess-body stats-page">
