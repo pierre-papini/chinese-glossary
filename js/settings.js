@@ -24,7 +24,7 @@ export const SYNCED = {
 
 export const DEVICE = {
   sound: { def: "on", options: [["on", "On"], ["off", "Off"]] },
-  theme: { def: "system", options: [["system", "Like the phone"], ["light", "Light"], ["dark", "Dark"]] },
+  theme: { def: "system", options: [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]] },
   voice: { def: "" }, // a voice name, or "" = the best Chinese voice found
 };
 

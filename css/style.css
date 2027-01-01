@@ -609,6 +609,7 @@ details.panel[open] > summary h2::after, .folder[open] > summary::after { transf
 .switch[aria-checked="true"] i { left: 24px; }
 .set-text { display: grid; gap: 2px; margin-bottom: 10px; }
 .set-text b { font-size: 1rem; font-weight: 500; }
+.credit { margin: 24px 4px 0; color: var(--muted); font-size: 11px; text-align: center; }
 .seg.set-seg { grid-template-columns: repeat(var(--n), 1fr); margin: 0; }
 .seg.set-seg button { min-width: 0; padding: 0 3px; font-size: .824rem; overflow: hidden; text-overflow: ellipsis; }
 .seg.set-seg:has(> :nth-child(5)) { grid-template-columns: 1fr; }

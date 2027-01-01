@@ -14,7 +14,7 @@ export const EDITION = {
   hue: null, // the app's own colour, or null = the colour of today's first new character
   defaults: {}, // settings that start differently
   pages: {}, // extra pages: { "#/about": () => import("./about.js") }
-  settingsFooter: "",
+  settingsFooter: '<footer class="credit">Made by Pierre and Claude</footer>',
   text: {
     count: (n) => `<b>${n}</b> words and phrases. Which one?`,
     missing: "Either it's not in your flashcards yet, or it's hiding under another spelling.",
